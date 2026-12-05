@@ -4,14 +4,33 @@ __pycache__/
 
 # Ambiente virtual
 venv/
+.venv/
 .env
+
+# Banco de dados (proteção de dados de clientes)
+data/*.db
+data/imóveis.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 
 # Arquivos temporários do sistema
 .DS_Store
 Thumbs.db
 
 # Arquivos temporários do excel
-^$*
+~$*
 
 # Configurações locais do VS Code
 .vscode/
+
+# Arquivos e ambientes privados
+data/
+notebooks/
+relatorios/
+
+# Bancos SQLite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
