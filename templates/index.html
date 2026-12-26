@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<!--
+  Imóvel Analytics — SPA Entry Template
+  File: templates/index.html
+  Author: vanusagomes-dev-full-stack
+  Scope: Single-page layout for property analysis, PRICE/SAC amortization,
+         credit limit checks, proposal cashflow, transfer splits & commissions.
+-->
+<html lang="pt-BR">
+<head>
+  <!-- [INICIO] head-meta-styles: Metadados, título e folha de estilos principal da SPA -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="titulo">Imóvel Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=1797811103">
+  <!-- [FIM] head-meta-styles -->
+</head>
+<body class="app-shell">
+  <div class="app-layout">
+
+    <!-- [INICIO] sidebar-navegacao: Menu lateral de navegação SPA e seletor de idioma -->
+    <aside class="sidebar glass-panel" aria-label="Menu principal">
+      <div class="brand-box">
+        <div class="brand-mark" aria-hidden="true">▮▮▮</div>
+        <div class="brand-text">
+          <strong>IMÓVEL</strong>
+          <span>ANALYTICS</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Seções">
+        <button type="button" class="nav-item is-active" data-section="dashboard" data-i18n="nav_dashboard">Dashboard</button>
+        <button type="button" class="nav-item" data-section="cadastro" data-i18n="nav_cadastro">Cadastro</button>
+        <button type="button" class="nav-item" data-section="investidor" data-i18n="nav_investidor">Investidor</button>
+        <button type="button" class="nav-item" data-section="graficos" data-i18n="nav_graficos">Gráficos</button>
+        <button type="button" class="nav-item" data-section="relatorios" data-i18n="nav_relatorios">Relatórios</button>
+        <button type="button" class="nav-item" data-section="configuracoes" data-i18n="nav_configuracoes">Configurações</button>
+        <button type="button" class="nav-item" data-section="ajuda" data-i18n="nav_ajuda">Ajuda</button>
+      </nav>
+
+      <!-- Seletor de idioma com bandeira SVG seguida da sigla e nome -->
+      <div class="lang-selector" role="group" aria-label="Idioma">
+        <button type="button" class="lang-btn is-active" data-lang="pt-BR" aria-pressed="true">
+          <span class="lang-flag" aria-hidden="true">
+            <svg viewBox="0 0 24 16" width="20" height="14">
+              <rect width="24" height="16" fill="#009b3a"/>
+              <polygon points="12,2 22,8 12,14 2,8" fill="#ffdf00"/>
+              <circle cx="12" cy="8" r="3.6" fill="#002776"/>
+            </svg>
+          </span>
+          <span class="lang-code">BR</span>
+          <span class="lang-name">Português</span>
+        </button>
+        <button type="button" class="lang-btn" data-lang="en-US" aria-pressed="false">
+          <span class="lang-flag" aria-hidden="true">
+            <svg viewBox="0 0 24 16" width="20" height="14">
+              <rect width="24" height="16" fill="#b22234"/>
+              <rect y="2.2" width="24" height="1.8" fill="#fff"/>
+              <rect y="6.2" width="24" height="1.8" fill="#fff"/>
+              <rect y="10.2" width="24" height="1.8" fill="#fff"/>
+              <rect y="14.2" width="24" height="1.8" fill="#fff"/>
+              <rect width="10.5" height="9" fill="#3c3b6e"/>
+            </svg>
+          </span>
+          <span class="lang-code">EN</span>
+          <span class="lang-name">English</span>
+        </button>
+        <button type="button" class="lang-btn" data-lang="es-ES" aria-pressed="false">
+          <span class="lang-flag" aria-hidden="true">
+            <svg viewBox="0 0 24 16" width="20" height="14">
+              <rect width="24" height="16" fill="#aa151b"/>
+              <rect y="4" width="24" height="8" fill="#f1bf00"/>
+            </svg>
+          </span>
+          <span class="lang-code">ES</span>
+          <span class="lang-name">Español</span>
+        </button>
+      </div>
+    </aside>
+    <!-- [FIM] sidebar-navegacao -->
+
+    <!-- Área principal da SPA -->
+    <main class="main-content">
+
+      <!-- [INICIO] topbar-header: Cabeçalho com título, alternância de perfil e atalhos -->
+      <header class="topbar">
+        <div class="title-group">
+          <h1 data-i18n="titulo">Imóvel Analytics</h1>
+          <p class="subtitle" data-i18n="subtitulo">Análise completa, decisão inteligente</p>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="mode-switch" role="group" aria-label="Perfil de análise">
+            <button type="button" class="mode-btn is-active" data-mode="investidor" data-i18n="modo_investidor">Investidor</button>
+            <button type="button" class="mode-btn" data-mode="morador" data-i18n="modo_morador">Morador</button>
+          </div>
+          <button type="button" class="icon-btn" id="btn-notificacoes" aria-label="Notificações">🔔</button>
+          <button type="button" class="icon-btn" id="btn-perfil" aria-label="Perfil">👤</button>
+        </div>
+      </header>
+      <!-- [FIM] topbar-header -->
+
+      <!-- [INICIO] sec-dashboard: KPIs principais, torres financeiras e gráficos de resumo -->
+      <section id="sec-dashboard" class="spa-section is-active" aria-label="Dashboard">
+        <div class="kpi-grid">
+          <article class="kpi-card glass-panel">
+            <span class="kpi-label" data-i18n="kpi_valor_imovel">Valor do Imóvel</span>
+            <strong class="kpi-value" id="kpi-valor-imovel">R$ 0,00</strong>
+            <span class="kpi-meta" data-i18n="kpi_aquisicao">Aquisição</span>
+          </article>
+          <article class="kpi-card glass-panel">
+            <span class="kpi-label" data-i18n="kpi_noi">NOI Mensal</span>
+            <strong class="kpi-value" id="kpi-noi-mensal">R$ 0,00</strong>
+            <span class="kpi-meta" data-i18n="kpi_rentabilidade">Rentabilidade</span>
+          </article>
+          <article class="kpi-card glass-panel">
+            <span class="kpi-label" data-i18n="kpi_cap_rate">Cap Rate</span>
+            <strong class="kpi-value" id="kpi-cap-rate">0,00%</strong>
+            <span class="kpi-meta" data-i18n="kpi_retorno">Retorno</span>
+          </article>
+          <article class="kpi-card glass-panel">
+            <span class="kpi-label" data-i18n="kpi_fluxo_caixa">Fluxo de Caixa</span>
+            <strong class="kpi-value" id="kpi-fluxo-caixa">R$ 0,00</strong>
+            <span class="kpi-meta" data-i18n="kpi_mensal">Mensal</span>
+          </article>
+        </div>
+
+        <section class="towers-stage glass-panel" aria-label="Indicadores financeiros em duas linhas">
+          <div class="towers-row towers-row-top">
+            <div class="tower-visual" data-tower="price">
+              <span class="tower-title">PRICE</span>
+              <strong class="tower-value" id="torre-price">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="entrada">
+              <span class="tower-title">Entrada</span>
+              <strong class="tower-value" id="torre-entrada">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="financiamento">
+              <span class="tower-title">Financiamento</span>
+              <strong class="tower-value" id="torre-financiamento">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="taxa_juros">
+              <span class="tower-title">Taxa de Juros</span>
+              <strong class="tower-value" id="torre-taxa-juros">0,00% a.a.</strong>
+            </div>
+            <div class="tower-visual" data-tower="fgts">
+              <span class="tower-title">FGTS</span>
+              <strong class="tower-value" id="torre-fgts">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="towers-row towers-row-bottom">
+            <div class="tower-visual" data-tower="tx_adm">
+              <span class="tower-title">TX ADM</span>
+              <strong class="tower-value" id="torre-tx-adm">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="iptu">
+              <span class="tower-title">IPTU</span>
+              <strong class="tower-value" id="torre-iptu">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="condominio">
+              <span class="tower-title">Condomínio</span>
+              <strong class="tower-value" id="torre-condominio">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="manutencao">
+              <span class="tower-title">Manutenção</span>
+              <strong class="tower-value" id="torre-manutencao">R$ 0,00</strong>
+            </div>
+            <div class="tower-visual" data-tower="aluguel_estimado">
+              <span class="tower-title">Aluguel Estimado</span>
+              <strong class="tower-value" id="torre-aluguel">R$ 0,00</strong>
+            </div>
+          </div>
+        </section>
+
+        <div class="bottom-charts-grid">
+          <article class="chart-card glass-panel">
+            <h2 data-i18n="grafico_composicao">Composição do Investimento</h2>
+            <canvas id="chart-composicao" aria-label="Composição do Investimento"></canvas>
+            <ul class="legend-list" id="legenda-composicao">
+              <li>Entrada: <strong id="comp-entrada">0,0%</strong></li>
+              <li>Financiamento: <strong id="comp-financiamento">0,0%</strong></li>
+              <li>FGTS: <strong id="comp-fgts">0,0%</strong></li>
+              <li>Subsídio: <strong id="comp-subsidio">0,0%</strong></li>
+              <li>Construtora: <strong id="comp-construtora">0,0%</strong></li>
+            </ul>
+          </article>
+
+          <article class="chart-card glass-panel">
+            <h2 data-i18n="grafico_evolucao">Evolução Financeira</h2>
+            <canvas id="chart-evolucao" aria-label="Evolução Financeira"></canvas>
+          </article>
+
+          <article class="chart-card glass-panel">
+            <h2 data-i18n="grafico_rentabilidade">Rentabilidade</h2>
+            <canvas id="chart-rentabilidade" aria-label="Rentabilidade"></canvas>
+            <ul class="legend-list" id="legenda-rentabilidade">
+              <li>NOI: <strong id="rent-noi">R$ 0,00</strong></li>
+              <li>Receita Aluguel: <strong id="rent-aluguel">R$ 0,00</strong></li>
+              <li>Despesas: <strong id="rent-despesas">R$ 0,00</strong></li>
+              <li>Retorno: <strong id="rent-retorno">0,00%</strong></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+      <!-- [FIM] sec-dashboard -->
+
+      <!-- [INICIO] sec-cadastro: Cadastro, subsídios, fluxo, repasse e comissões -->
+      <section id="sec-cadastro" class="spa-section" aria-label="Cadastro e Fluxo da Construtora">
+
+        <!-- [INICIO] form-cadastro-imovel: Campos de cliente, empreendimento, financiamento e ações -->
+        <form id="form-cadastro-imovel" class="glass-panel form-cadastro-stack">
+          <h2 data-i18n="cadastro_titulo">Cadastro do Imóvel e Financiamento</h2>
+
+          <div class="cadastro-row-cliente">
+            <label>
+              <span>Nome do Cliente</span>
+              <input type="text" id="input-cliente-nome" name="cliente_nome" placeholder="Nome completo">
+            </label>
+            <label>
+              <span>Data de Nascimento</span>
+              <input type="date" id="input-cliente-nascimento" name="cliente_nascimento">
+            </label>
+            <label>
+              <span>Renda (R$)</span>
+              <input type="text" id="input-cliente-renda" name="cliente_renda" placeholder="0,00">
+            </label>
+            <label>
+              <span>E-mail</span>
+              <input type="email" id="input-cliente-email" name="cliente_email" placeholder="cliente@email.com">
+            </label>
+            <label>
+              <span>Telefone (DDI / DDD)</span>
+              <div class="telefone-inline">
+                <select id="input-cliente-ddi" name="cliente_ddi" aria-label="DDI do país">
+                  <option value="+55" selected>BR +55</option>
+                  <option value="+1">US +1</option>
+                  <option value="+351">PT +351</option>
+                  <option value="+54">AR +54</option>
+                  <option value="+34">ES +34</option>
+                  <option value="+39">IT +39</option>
+                  <option value="+44">GB +44</option>
+                  <option value="+49">DE +49</option>
+                  <option value="+33">FR +33</option>
+                  <option value="+81">JP +81</option>
+                  <option value="">Outro</option>
+                </select>
+                <input type="tel" id="input-cliente-telefone" name="cliente_telefone" placeholder="(11) 99999-9999">
+              </div>
+            </label>
+          </div>
+
+          <div class="cadastro-row-empreendimento">
+            <label class="cadastro-campo-padrao">
+              <span>Empreendimento</span>
+              <input type="text" id="input-empreendimento-nome" name="empreendimento_nome" placeholder="Nome do empreendimento">
+            </label>
+            <label class="cadastro-endereco-amplo">
+              <span>Endereço</span>
+              <input type="text" id="input-empreendimento-endereco" name="empreendimento_endereco" placeholder="Rua, avenida, número, complemento">
+            </label>
+            <label class="cadastro-campo-padrao">
+              <span>Cidade / UF</span>
+              <input type="text" id="input-empreendimento-cidade-uf" name="empreendimento_cidade_uf" value="São Paulo / SP" readonly>
+            </label>
+            <label class="cadastro-campo-padrao">
+              <span>Região</span>
+              <input type="text" id="input-empreendimento-regiao" name="empreendimento_regiao" placeholder="Zona Oeste, Sul, Leste...">
+            </label>
+            <label class="cadastro-campo-padrao">
+              <span>Bairro</span>
+              <input type="text" id="input-empreendimento-bairro" name="empreendimento_bairro" placeholder="Bairro">
+            </label>
+          </div>
+
+          <div class="cadastro-row-imovel">
+            <label>
+              <span data-i18n="campo_valor_imovel">Valor do Imóvel (R$)</span>
+              <input type="text" id="input-valor-imovel" name="valor_imovel" placeholder="0,00">
+            </label>
+            <label>
+              <span data-i18n="campo_financiamento">Financiamento (R$)</span>
+              <input type="text" id="input-financiamento" name="financiamento_valor" placeholder="0,00">
+            </label>
+            <label>
+              <span>Parcela Financiamento (R$)</span>
+              <input type="text" id="input-financiamento-parcela" name="financiamento_parcela" placeholder="0,00">
+            </label>
+            <label>
+              <span>Taxa (% a.a.)</span>
+              <input type="text" id="input-taxa-juros" name="taxa_juros" placeholder="0,00">
+            </label>
+            <label>
+              <span>Prazo (meses)</span>
+              <input type="number" id="input-prazo" name="prazo_meses" min="1" placeholder="0">
+            </label>
+            <label>
+              <span>Prazo Obra (meses)</span>
+              <input type="number" id="input-prazo-obra" name="prazo_obra_meses" min="0" placeholder="0">
+            </label>
+            <label>
+              <span>Sistema</span>
+              <select id="input-sistema" name="sistema_amortizacao">
+                <option value="PRICE">PRICE</option>
+                <option value="SAC">SAC</option>
+              </select>
+            </label>
+            <label>
+              <span>Índice</span>
+              <select id="input-indice" name="indice_correcao">
+                <option value="">Nenhum</option>
+                <option value="INCC">INCC</option>
+                <option value="IGPM">IGP-M</option>
+                <option value="IPCA">IPCA</option>
+              </select>
+            </label>
+            <label>
+              <span>Data Base</span>
+              <input type="date" id="input-data-base" name="data_base">
+            </label>
+            <div class="form-actions form-actions-inline">
+              <button type="submit" class="btn-primary" id="btn-calcular-fluxo">Calcular e Sincronizar</button>
+              <button type="reset" class="btn-secondary" id="btn-limpar-fluxo">Limpar</button>
+            </div>
+          </div>
+        </form>
+        <!-- [FIM] form-cadastro-imovel -->
+
+        <!-- [INICIO] secao-subsidios: Tabela de subsídios MCMV e Casa Paulista -->
+        <section id="secao-subsidios" class="glass-panel" aria-label="Subsídios">
+          <h2>Subsídios</h2>
+          <div class="table-responsive">
+            <table class="subsidios-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Tipo</th>
+                  <th>Status</th>
+                  <th>Observações</th>
+                  <th>Tipo de Renda</th>
+                  <th>Faixas de Renda</th>
+                  <th>Aplicado</th>
+                  <th>Valor (R$)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-subsidio="mcmv">
+                  <td><strong>MINHA CASA MINHA VIDA</strong></td>
+                  <td>MCMV</td>
+                  <td><span id="sub-status-mcmv" class="badge-alerta is-neutro">Pendente</span></td>
+                  <td id="sub-obs-mcmv" class="is-empty-cell"></td>
+                  <td class="is-empty-cell"></td>
+                  <td class="is-empty-cell"></td>
+                  <td>
+                    <label class="switch-toggle" aria-label="Aplicar Minha Casa Minha Vida">
+                      <input type="checkbox" id="sub-toggle-mcmv">
+                      <span class="switch-slider"></span>
+                    </label>
+                  </td>
+                  <td><input type="text" id="sub-valor-mcmv" class="input-valor-tabela" placeholder="0,00"></td>
+                </tr>
+                <tr data-subsidio="casa-paulista">
+                  <td><strong>CASA PAULISTA</strong></td>
+                  <td>Adicional</td>
+                  <td><span id="sub-status-cp" class="badge-alerta is-neutro">Pendente</span></td>
+                  <td id="sub-obs-cp" class="is-empty-cell"></td>
+                  <td id="sub-renda-tipo-cp">Familiar</td>
+                  <td>
+                    <select id="sub-faixa-cp" aria-label="Faixa de renda Casa Paulista">
+                      <option value="">Selecione</option>
+                      <option value="faixa1">R$ 850,00 - R$ 4.863,00</option>
+                    </select>
+                  </td>
+                  <td>
+                    <label class="switch-toggle" aria-label="Aplicar Casa Paulista">
+                      <input type="checkbox" id="sub-toggle-cp">
+                      <span class="switch-slider"></span>
+                    </label>
+                  </td>
+                  <td><input type="text" id="sub-valor-cp" class="input-valor-tabela" placeholder="0,00"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <!-- [FIM] secao-subsidios -->
+
+        <!-- [INICIO] secao-proposta-construtora: Etapas, parcelas e alçadas de crédito -->
+        <section id="secao-proposta-construtora" class="glass-panel" aria-label="Proposta e Fluxo da Construtora">
+          <header class="panel-header">
+            <h2>Proposta</h2>
+          </header>
+
+          <div class="table-responsive">
+            <table id="tabela-fluxo-construtora" class="fluxo-table">
+              <thead>
+                <tr>
+                  <th>Etapa</th>
+                  <th>QTD Parcelas</th>
+                  <th>Início Pagamento (DD/MM/AAAA)</th>
+                  <th>Valor Parcela</th>
+                  <th>Valor Total</th>
+                  <th class="col-fin-fluxo" aria-label="Alçada de crédito"></th>
+                  <th>Valor Mínimo da Parcela</th>
+                  <th>Limites Alçadas de Crédito</th>
+                  <th class="col-violacao">Violação</th>
+                </tr>
+              </thead>
+              <tbody id="fluxo-linhas-corpo"></tbody>
+            </table>
+          </div>
+        </section>
+        <!-- [FIM] secao-proposta-construtora -->
+
+        <!-- [INICIO] secao-repasse-fluxo: Resumo de repasse, bônus e comparativo VPL -->
+        <section id="secao-repasse-fluxo" class="glass-panel" aria-label="Repasse">
+          <div class="repasse-grid repasse-modelo-layout">
+            <div class="repasse-label">REPASSE</div>
+            <div class="repasse-tabela-com-alerta">
+              <table class="repasse-table">
+                <tbody>
+                  <tr><td>Valor Proposta com Parcela Bônus</td><td id="repasse-com-bonus">R$ 0,00</td></tr>
+                  <tr><td>Valor da Parcela Bônus</td><td id="repasse-bonus">R$ 0,00</td></tr>
+                  <tr class="repasse-linha-pretendido">
+                    <td>Valor da Proposta Sem Parcela Bônus</td>
+                    <td id="repasse-sem-bonus">R$ 0,00</td>
+                  </tr>
+                  <tr><td>Pró-Soluto</td><td id="repasse-pro-soluto">R$ 0,00</td></tr>
+                  <tr><td>Pró-Soluto Pré-Chaves</td><td id="repasse-pro-soluto-pre">R$ 0,00</td></tr>
+                  <tr><td>Pró-Soluto Pós-Chaves</td><td id="repasse-pro-soluto-pos">R$ 0,00</td></tr>
+                </tbody>
+              </table>
+              <span id="alerta-valor-pretendido" class="alerta-pretendido-lateral" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="comparativo-vp comparativo-modelo">
+            <div class="vp-item"><span>Valor presente - Tabela</span><strong id="vp-tabela">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Valor presente - Proposta</span><strong id="vp-proposta">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Diferença</span><strong id="vp-diferenca" class="valor-negativo">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Variação</span><strong id="vp-variacao" class="valor-negativo">0%</strong></div>
+            <span id="badge-variacao-vp" class="badge-alerta is-neutro">Perda: 0%</span>
+          </div>
+
+          <div class="comparativo-vp comparativo-modelo">
+            <div class="vp-item"><span>Valor Unidade sem Juros - Tabela</span><strong id="sem-juros-tabela">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Valor Unidade sem Juros - Proposta</span><strong id="sem-juros-proposta">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Diferença</span><strong id="sem-juros-diferenca" class="valor-negativo">R$ 0,00</strong></div>
+            <div class="vp-item"><span>Variação</span><strong id="sem-juros-variacao" class="valor-negativo">0%</strong></div>
+          </div>
+        </section>
+        <!-- [FIM] secao-repasse-fluxo -->
+
+        <!-- [INICIO] secao-comissoes: Divisão de comissões e premiação do corretor -->
+        <section id="secao-comissoes" class="glass-panel" aria-label="Comissões e Prêmio">
+          <h2>Comissão Dividida</h2>
+          <table class="comissoes-table">
+            <thead>
+              <tr>
+                <th>Participante</th>
+                <th class="col-rate">Comissão (%)</th>
+                <th class="col-amount">Valor Comissão (R$)</th>
+                <th class="col-rate">Prêmio (%)</th>
+                <th class="col-amount">Total a Receber (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="comissoes-corpo">
+              <tr data-papel="corretor">
+                <td>Corretor</td>
+                <td class="col-rate"><input type="number" step="0.01" id="com-pct-corretor" class="input-rate" value="0"></td>
+                <td id="com-val-corretor" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+                <td class="col-rate"><input type="number" step="0.01" id="prem-pct-corretor" class="input-rate" value="0"></td>
+                <td id="com-tot-corretor" class="col-amount">R$ 0,00</td>
+              </tr>
+              <tr data-papel="gerente">
+                <td>Gerente</td>
+                <td class="col-rate"><input type="number" step="0.01" id="com-pct-gerente" class="input-rate" value="0"></td>
+                <td id="com-val-gerente" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+                <td class="col-rate"><input type="number" step="0.01" id="prem-pct-gerente" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+                <td id="com-tot-gerente" class="col-amount">R$ 0,00</td>
+              </tr>
+              <tr data-papel="gestor">
+                <td>Gestor</td>
+                <td class="col-rate"><input type="number" step="0.01" id="com-pct-gestor" class="input-rate" value="0"></td>
+                <td id="com-val-gestor" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+                <td class="col-rate"><input type="number" step="0.01" id="prem-pct-gestor" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+                <td id="com-tot-gestor" class="col-amount">R$ 0,00</td>
+              </tr>
+              <tr data-papel="superintendente">
+                <td>Superintendente</td>
+                <td class="col-rate"><input type="number" step="0.01" id="com-pct-superintendente" class="input-rate" value="0"></td>
+                <td id="com-val-superintendente" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+                <td class="col-rate"><input type="number" step="0.01" id="prem-pct-superintendente" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+                <td id="com-tot-superintendente" class="col-amount">R$ 0,00</td>
+              </tr>
+              <tr data-papel="construtora">
+                <td>Construtora</td>
+                <td class="col-rate"><input type="number" step="0.01" id="com-pct-construtora" class="input-rate" value="0"></td>
+                <td id="com-val-construtora" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+                <td class="col-rate"><input type="number" step="0.01" id="prem-pct-construtora" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+                <td id="com-tot-construtora" class="col-amount">R$ 0,00</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <!-- [FIM] secao-comissoes -->
+
+      </section>
+      <!-- [FIM] sec-cadastro -->
+
+      <!-- [INICIO] secoes-secundarias: Contêineres das abas auxiliares da SPA -->
+      <section id="sec-investidor" class="spa-section glass-panel" aria-label="Investidor">
+        <h2>Análise do Investidor</h2>
+        <div id="painel-investidor"></div>
+      </section>
+
+      <section id="sec-graficos" class="spa-section glass-panel" aria-label="Gráficos">
+        <h2>Gráficos Detalhados</h2>
+        <div id="painel-graficos"></div>
+      </section>
+
+      <section id="sec-relatorios" class="spa-section glass-panel" aria-label="Relatórios">
+        <h2>Relatórios</h2>
+        <div id="painel-relatorios"></div>
+      </section>
+
+      <section id="sec-configuracoes" class="spa-section glass-panel" aria-label="Configurações">
+        <h2>Configurações</h2>
+        <div id="painel-configuracoes"></div>
+      </section>
+
+      <section id="sec-ajuda" class="spa-section glass-panel" aria-label="Ajuda">
+        <h2>Ajuda</h2>
+        <div id="painel-ajuda"></div>
+      </section>
+      <!-- [FIM] secoes-secundarias -->
+
+    </main>
+  </div>
+
+  <!-- [INICIO] scripts-spa: Carregamento dos módulos JS do dashboard e do fluxo -->
+  <script src="/static/javascript/dashboard.js"></script>
+  <script src="/static/javascript/cadastro-fluxo.js"></script>
+  <!-- [FIM] scripts-spa -->
+</body>
+</html>

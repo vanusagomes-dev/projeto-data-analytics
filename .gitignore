@@ -1,36 +1,47 @@
-# Arquivos temporários do python
-__pycache__/
-*.pyc
-
-# Ambiente virtual
-venv/
+# Ambientes virtuais e cache Python
 .venv/
-.env
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
 
-# Banco de dados (proteção de dados de clientes)
-data/*.db
-data/imóveis.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
+# Testes, cobertura e linters
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
 
-# Arquivos temporários do sistema
-.DS_Store
-Thumbs.db
-
-# Arquivos temporários do excel
-~$*
-
-# Configurações locais do VS Code
-.vscode/
-
-# Arquivos e ambientes privados
+# Bancos de dados SQLite locais e arquivos temporários
 data/
-notebooks/
-relatorios/
-
-# Bancos SQLite
 *.db
+*.sqlite
+*.sqlite3
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Segredos e variáveis de ambiente locais
+.env
+.env.*
+!.env.example
+
+# Logs e artefatos de build
+*.log
+build/
+dist/
+
+# VS Code e outros editores/IDEs
+.vscode/
+*.code-workspace
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operacional (Windows / OneDrive / macOS)
+.DS_Store
+Thumbs.db
+desktop.ini
