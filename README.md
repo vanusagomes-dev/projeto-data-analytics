@@ -1,15 +1,18 @@
-# Projeto Data Analytics (Imóvel Analytics)
+# Projeto Data Analytics (Imóvel Analytics) — Flask SPA
 
 > **Status:** 🚧 **Em desenvolvimento (WIP)** — Parte das regras de fluxo, régua de datas, alçadas, integrações, visualizações e rotas da API ainda está em evolução. Condições comerciais definitivas dependem de contrato com a construtora e análise bancária.
 
 ## Visão Geral e Capacidades
 
-O **Projeto Data Analytics (Imóvel Analytics)** é uma aplicação de análise imobiliária e financeira estruturada em Python e JavaScript para modelagem de fluxos de pagamento, cálculo de indicadores, persistência local em SQLite e visualização interativa.
+O **Projeto Data Analytics (Imóvel Analytics)** é uma aplicação web SPA em Flask (**Python, HTML, CSS e JavaScript**)para análise de imóveis, análise de valores de imóveis e financeira, modelagem de fluxos de pagamento, cálculo de indicadores, persistência local em SQLite e visualização interativa.
 
 ### O que o projeto oferece
 - **Modelagem e cálculo financeiro:** equivalência de fluxos, simulação de parcelas, métricas de retorno e suporte à tomada de decisão (`calculos.py`, `indicadores.py`, `investimentos.py`).
+
 - **Camada analítica:** consolidação e cruzamento de dados de imóveis e cenários (`analise.py`).
+
 - **Persistência local:** acesso e estruturação de dados via SQLite (`database.py`), com bancos locais mantidos fora do controle de versão.
+
 - **Interface e orquestração front-end:**
   - `templates/index.html`: estrutura base da interface web.
   - `static/css/style.css`: folhas de estilo da aplicação.
@@ -52,8 +55,8 @@ O **Projeto Data Analytics (Imóvel Analytics)** é uma aplicação de análise 
 ### Etapa 1 — Obtenção do código e acesso ao repositório
 1. Clone o repositório via Git (ou baixe o pacote da branch de trabalho):
    ```bash
-   git clone <URL_DO_REPOSITORIO>
-   cd projeto-data-analytics
+   git clone https://github.com/vanusagomes-dev/imoveis_analytics_flask_spa.git
+cd imoveis_analytics_flask_spa
    ```
 2. Verifique os arquivos rastreados e confirme que `venv/`, `.pytest_cache/`, `data/imoveis.db` e `imovel_analytics.db` não estão versionados:
    ```bash
@@ -115,4 +118,3 @@ pytest -v
    git commit -m "docs(wip): adiciona documentação técnica e estrutura do projeto"
    ```
 
-   
