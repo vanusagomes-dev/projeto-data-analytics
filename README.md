@@ -1,7 +1,7 @@
 
 # 🏢 Projeto Data Analytics (Imóvel Analytics)
 
-**Aplicação web SPA desenvolvida com Flask para análise imobiliária, modelagem de fluxos financeiros, indicadores e visualização de dados.**
+**Aplicação web SPA desenvolvida com Flask para análise de imóveis e de valores de imóveis,, modelagem de fluxos financeiros, indicadores e visualização de dados.**
 
 > **Status:** 🚧 Em desenvolvimento (WIP). Parte das regras de fluxo, régua de datas, alçadas, integrações, visualizações e rotas da API ainda está em evolução.
 
@@ -504,3 +504,5 @@ Sua estrela representa reconhecimento, incentivo e apoio à continuidade e à ev
 Este projeto está disponibilizado sob a licença **MIT**, conforme os termos descritos no arquivo `LICENSE` do repositório.
 
 Copyright © 2026 Vanusa Pereira Gomes.
+
+
