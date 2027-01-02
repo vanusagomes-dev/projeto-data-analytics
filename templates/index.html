@@ -6,212 +6,536 @@
   Scope: Single-page layout for property analysis, PRICE/SAC amortization,
          credit limit checks, proposal cashflow, transfer splits & commissions.
 -->
+
 <html lang="pt-BR">
 <head>
   <!-- [INICIO] head-meta-styles: Metadados, título e folha de estilos principal da SPA -->
+
+  <!-- =========================================================================
+       SEÇÃO 1: CONFIGURAÇÃO DO DOCUMENTO E RECURSOS PRINCIPAIS
+       =========================================================================
+       Define a codificação de caracteres, a adaptação da página aos dispositivos,
+       o título da aplicação e o carregamento da folha de estilos principal.
+  -->
+
   <meta charset="UTF-8">
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title data-i18n="titulo">Imóvel Analytics</title>
+
   <link rel="stylesheet" href="/static/css/style.css?v=1797811103">
+
   <!-- [FIM] head-meta-styles -->
+
 </head>
+
 <body class="app-shell">
+
+  <!-- =========================================================================
+       SEÇÃO 2: ESTRUTURA PRINCIPAL DA APLICAÇÃO SPA
+       =========================================================================
+       Organiza a interface em duas áreas principais: navegação lateral
+       e conteúdo central. As seções internas são controladas pela navegação
+       da aplicação de página única.
+  -->
+
   <div class="app-layout">
 
+
     <!-- [INICIO] sidebar-navegacao: Menu lateral de navegação SPA e seletor de idioma -->
+
+    <!-- =========================================================================
+         SEÇÃO 2.1: IDENTIDADE VISUAL E NAVEGAÇÃO LATERAL
+         =========================================================================
+         Apresenta a identificação do sistema, os comandos de navegação entre
+         as seções da SPA e os controles de seleção de idioma.
+    -->
+
     <aside class="sidebar glass-panel" aria-label="Menu principal">
+
+      <!-- Identificação visual e marca da aplicação -->
+
       <div class="brand-box">
+
         <div class="brand-mark" aria-hidden="true">▮▮▮</div>
+
         <div class="brand-text">
+
           <strong>IMÓVEL</strong>
+
           <span>ANALYTICS</span>
+
         </div>
+
       </div>
+
+
+      <!-- Navegação entre as seções principais da SPA -->
 
       <nav class="nav-menu" aria-label="Seções">
+
         <button type="button" class="nav-item is-active" data-section="dashboard" data-i18n="nav_dashboard">Dashboard</button>
+
         <button type="button" class="nav-item" data-section="cadastro" data-i18n="nav_cadastro">Cadastro</button>
+
         <button type="button" class="nav-item" data-section="investidor" data-i18n="nav_investidor">Investidor</button>
+
         <button type="button" class="nav-item" data-section="graficos" data-i18n="nav_graficos">Gráficos</button>
+
         <button type="button" class="nav-item" data-section="relatorios" data-i18n="nav_relatorios">Relatórios</button>
+
         <button type="button" class="nav-item" data-section="configuracoes" data-i18n="nav_configuracoes">Configurações</button>
+
         <button type="button" class="nav-item" data-section="ajuda" data-i18n="nav_ajuda">Ajuda</button>
+
       </nav>
 
+
       <!-- Seletor de idioma com bandeira SVG seguida da sigla e nome -->
+
+      <!--
+        Permite a seleção entre português, inglês e espanhol.
+        Os atributos data-lang identificam os idiomas utilizados
+        pelo mecanismo de internacionalização da aplicação.
+      -->
+
       <div class="lang-selector" role="group" aria-label="Idioma">
+
+        <!-- Idioma português do Brasil -->
+
         <button type="button" class="lang-btn is-active" data-lang="pt-BR" aria-pressed="true">
+
           <span class="lang-flag" aria-hidden="true">
+
             <svg viewBox="0 0 24 16" width="20" height="14">
+
               <rect width="24" height="16" fill="#009b3a"/>
+
               <polygon points="12,2 22,8 12,14 2,8" fill="#ffdf00"/>
+
               <circle cx="12" cy="8" r="3.6" fill="#002776"/>
+
             </svg>
+
           </span>
+
           <span class="lang-code">BR</span>
+
           <span class="lang-name">Português</span>
+
         </button>
+
+
+        <!-- Idioma inglês dos Estados Unidos -->
+
         <button type="button" class="lang-btn" data-lang="en-US" aria-pressed="false">
+
           <span class="lang-flag" aria-hidden="true">
+
             <svg viewBox="0 0 24 16" width="20" height="14">
+
               <rect width="24" height="16" fill="#b22234"/>
+
               <rect y="2.2" width="24" height="1.8" fill="#fff"/>
+
               <rect y="6.2" width="24" height="1.8" fill="#fff"/>
+
               <rect y="10.2" width="24" height="1.8" fill="#fff"/>
+
               <rect y="14.2" width="24" height="1.8" fill="#fff"/>
+
               <rect width="10.5" height="9" fill="#3c3b6e"/>
+
             </svg>
+
           </span>
+
           <span class="lang-code">EN</span>
+
           <span class="lang-name">English</span>
+
         </button>
+
+
+        <!-- Idioma espanhol -->
+
         <button type="button" class="lang-btn" data-lang="es-ES" aria-pressed="false">
+
           <span class="lang-flag" aria-hidden="true">
+
             <svg viewBox="0 0 24 16" width="20" height="14">
+
               <rect width="24" height="16" fill="#aa151b"/>
+
               <rect y="4" width="24" height="8" fill="#f1bf00"/>
+
             </svg>
+
           </span>
+
           <span class="lang-code">ES</span>
+
           <span class="lang-name">Español</span>
+
         </button>
+
       </div>
+
     </aside>
+
     <!-- [FIM] sidebar-navegacao -->
 
+
+    <!-- =========================================================================
+         SEÇÃO 3: ÁREA PRINCIPAL DE CONTEÚDO
+         =========================================================================
+         Contém o cabeçalho global da aplicação e as seções de apresentação,
+         cadastro, análise de investimento, gráficos, relatórios, configurações
+         e ajuda.
+    -->
+
     <!-- Área principal da SPA -->
+
     <main class="main-content">
 
+
       <!-- [INICIO] topbar-header: Cabeçalho com título, alternância de perfil e atalhos -->
+
+      <!-- =========================================================================
+           SEÇÃO 3.1: CABEÇALHO E CONTROLES GERAIS
+           =========================================================================
+           Apresenta o título da aplicação, a descrição principal,
+           a alternância entre os perfis de análise e os atalhos de acesso.
+      -->
+
       <header class="topbar">
+
+        <!-- Identificação e descrição da aplicação -->
+
         <div class="title-group">
+
           <h1 data-i18n="titulo">Imóvel Analytics</h1>
+
           <p class="subtitle" data-i18n="subtitulo">Análise completa, decisão inteligente</p>
+
         </div>
+
+
+        <!-- Controles de perfil, notificações e usuário -->
 
         <div class="topbar-actions">
+
+          <!-- Alternância entre os perfis Investidor e Morador -->
+
           <div class="mode-switch" role="group" aria-label="Perfil de análise">
+
             <button type="button" class="mode-btn is-active" data-mode="investidor" data-i18n="modo_investidor">Investidor</button>
+
             <button type="button" class="mode-btn" data-mode="morador" data-i18n="modo_morador">Morador</button>
+
           </div>
+
+          <!-- Atalho de notificações -->
+
           <button type="button" class="icon-btn" id="btn-notificacoes" aria-label="Notificações">🔔</button>
+
+          <!-- Atalho de perfil -->
+
           <button type="button" class="icon-btn" id="btn-perfil" aria-label="Perfil">👤</button>
+
         </div>
+
       </header>
+
       <!-- [FIM] topbar-header -->
 
+
       <!-- [INICIO] sec-dashboard: KPIs principais, torres financeiras e gráficos de resumo -->
+
+      <!-- =========================================================================
+           SEÇÃO 4: DASHBOARD PRINCIPAL E INDICADORES FINANCEIROS
+           =========================================================================
+           Reúne os indicadores-chave do imóvel, a representação visual dos
+           componentes financeiros por torres e os gráficos de composição,
+           evolução e rentabilidade.
+      -->
+
       <section id="sec-dashboard" class="spa-section is-active" aria-label="Dashboard">
+
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 4.1: INDICADORES-CHAVE — KPI
+             ---------------------------------------------------------------------
+             Apresenta os principais valores consolidados da análise,
+             incluindo valor do imóvel, NOI, Cap Rate e fluxo de caixa.
+        -->
+
         <div class="kpi-grid">
+
+          <!-- Indicador do valor de aquisição do imóvel -->
+
           <article class="kpi-card glass-panel">
+
             <span class="kpi-label" data-i18n="kpi_valor_imovel">Valor do Imóvel</span>
+
             <strong class="kpi-value" id="kpi-valor-imovel">R$ 0,00</strong>
+
             <span class="kpi-meta" data-i18n="kpi_aquisicao">Aquisição</span>
+
           </article>
+
+
+          <!-- Indicador do resultado operacional líquido mensal -->
+
           <article class="kpi-card glass-panel">
+
             <span class="kpi-label" data-i18n="kpi_noi">NOI Mensal</span>
+
             <strong class="kpi-value" id="kpi-noi-mensal">R$ 0,00</strong>
+
             <span class="kpi-meta" data-i18n="kpi_rentabilidade">Rentabilidade</span>
+
           </article>
+
+
+          <!-- Indicador de taxa de capitalização -->
+
           <article class="kpi-card glass-panel">
+
             <span class="kpi-label" data-i18n="kpi_cap_rate">Cap Rate</span>
+
             <strong class="kpi-value" id="kpi-cap-rate">0,00%</strong>
+
             <span class="kpi-meta" data-i18n="kpi_retorno">Retorno</span>
+
           </article>
+
+
+          <!-- Indicador do fluxo de caixa mensal -->
+
           <article class="kpi-card glass-panel">
+
             <span class="kpi-label" data-i18n="kpi_fluxo_caixa">Fluxo de Caixa</span>
+
             <strong class="kpi-value" id="kpi-fluxo-caixa">R$ 0,00</strong>
+
             <span class="kpi-meta" data-i18n="kpi_mensal">Mensal</span>
+
           </article>
+
         </div>
+
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 4.2: MATRIZ VISUAL DE TORRES FINANCEIRAS
+             ---------------------------------------------------------------------
+             Organiza dez indicadores em duas linhas de cinco elementos.
+             Os identificadores individuais permitem a atualização dos valores
+             apresentados pelo módulo JavaScript do dashboard.
+        -->
 
         <section class="towers-stage glass-panel" aria-label="Indicadores financeiros em duas linhas">
+
+          <!-- Primeira linha de indicadores financeiros -->
+
           <div class="towers-row towers-row-top">
+
             <div class="tower-visual" data-tower="price">
+
               <span class="tower-title">PRICE</span>
+
               <strong class="tower-value" id="torre-price">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="entrada">
+
               <span class="tower-title">Entrada</span>
+
               <strong class="tower-value" id="torre-entrada">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="financiamento">
+
               <span class="tower-title">Financiamento</span>
+
               <strong class="tower-value" id="torre-financiamento">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="taxa_juros">
+
               <span class="tower-title">Taxa de Juros</span>
+
               <strong class="tower-value" id="torre-taxa-juros">0,00% a.a.</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="fgts">
+
               <span class="tower-title">FGTS</span>
+
               <strong class="tower-value" id="torre-fgts">R$ 0,00</strong>
+
             </div>
+
           </div>
+
+
+          <!-- Segunda linha de indicadores operacionais -->
 
           <div class="towers-row towers-row-bottom">
+
             <div class="tower-visual" data-tower="tx_adm">
+
               <span class="tower-title">TX ADM</span>
+
               <strong class="tower-value" id="torre-tx-adm">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="iptu">
+
               <span class="tower-title">IPTU</span>
+
               <strong class="tower-value" id="torre-iptu">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="condominio">
+
               <span class="tower-title">Condomínio</span>
+
               <strong class="tower-value" id="torre-condominio">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="manutencao">
+
               <span class="tower-title">Manutenção</span>
+
               <strong class="tower-value" id="torre-manutencao">R$ 0,00</strong>
+
             </div>
+
             <div class="tower-visual" data-tower="aluguel_estimado">
+
               <span class="tower-title">Aluguel Estimado</span>
+
               <strong class="tower-value" id="torre-aluguel">R$ 0,00</strong>
+
             </div>
+
           </div>
+
         </section>
 
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 4.3: GRÁFICOS DE COMPOSIÇÃO E RENTABILIDADE
+             ---------------------------------------------------------------------
+             Disponibiliza as áreas de renderização dos gráficos e suas
+             respectivas legendas. Os elementos canvas são destinados à
+             representação gráfica, enquanto os identificadores das legendas
+             permitem atualizar os valores apresentados.
+        -->
+
         <div class="bottom-charts-grid">
+
+
+          <!-- Gráfico de composição do investimento -->
+
           <article class="chart-card glass-panel">
+
             <h2 data-i18n="grafico_composicao">Composição do Investimento</h2>
+
             <canvas id="chart-composicao" aria-label="Composição do Investimento"></canvas>
+
+            <!-- Detalhamento percentual dos componentes do investimento -->
+
             <ul class="legend-list" id="legenda-composicao">
+
               <li>Entrada: <strong id="comp-entrada">0,0%</strong></li>
+
               <li>Financiamento: <strong id="comp-financiamento">0,0%</strong></li>
+
               <li>FGTS: <strong id="comp-fgts">0,0%</strong></li>
+
               <li>Subsídio: <strong id="comp-subsidio">0,0%</strong></li>
+
               <li>Construtora: <strong id="comp-construtora">0,0%</strong></li>
+
             </ul>
+
           </article>
 
+
+          <!-- Gráfico de evolução financeira -->
+
           <article class="chart-card glass-panel">
+
             <h2 data-i18n="grafico_evolucao">Evolução Financeira</h2>
+
             <canvas id="chart-evolucao" aria-label="Evolução Financeira"></canvas>
+
           </article>
 
+
+          <!-- Gráfico de rentabilidade operacional -->
+
           <article class="chart-card glass-panel">
+
             <h2 data-i18n="grafico_rentabilidade">Rentabilidade</h2>
+
             <canvas id="chart-rentabilidade" aria-label="Rentabilidade"></canvas>
+
+            <!-- Detalhamento dos indicadores utilizados na análise de rentabilidade -->
+
             <ul class="legend-list" id="legenda-rentabilidade">
+
               <li>NOI: <strong id="rent-noi">R$ 0,00</strong></li>
+
               <li>Receita Aluguel: <strong id="rent-aluguel">R$ 0,00</strong></li>
+
               <li>Despesas: <strong id="rent-despesas">R$ 0,00</strong></li>
+
               <li>Retorno: <strong id="rent-retorno">0,00%</strong></li>
+
             </ul>
+
           </article>
+
         </div>
+
       </section>
+
       <!-- [FIM] sec-dashboard -->
 
+
       <!-- [INICIO] sec-cadastro: Cadastro, subsídios, fluxo, repasse e comissões -->
+
+      <!-- =========================================================================
+           SEÇÃO 5: CADASTRO DO IMÓVEL E COMPOSIÇÃO DA PROPOSTA
+           =========================================================================
+           Reúne o formulário de cadastro, os dados financeiros, os subsídios,
+           o fluxo da construtora, o repasse comercial e a distribuição
+           de comissões entre os participantes.
+      -->
+
       <section id="sec-cadastro" class="spa-section" aria-label="Cadastro e Fluxo da Construtora">
 
+
         <!-- [INICIO] form-cadastro-imovel: Campos de cliente, empreendimento, financiamento e ações -->
+
+       <!-- ---------------------------------------------------------------------
+             SEÇÃO 5.1: FORMULÁRIO DE CADASTRO DO IMÓVEL
+             --------------------------------------------------------------------- -->
         <form id="form-cadastro-imovel" class="glass-panel form-cadastro-stack">
           <h2 data-i18n="cadastro_titulo">Cadastro do Imóvel e Financiamento</h2>
 
+          <!-- Dados pessoais e informações de contato do cliente -->
           <div class="cadastro-row-cliente">
             <label>
               <span>Nome do Cliente</span>
@@ -219,7 +543,7 @@
             </label>
             <label>
               <span>Data de Nascimento</span>
-              <input type="date" id="input-cliente-nascimento" name="cliente_nascimento">
+              <input type="text" id="input-cliente-nascimento" name="cliente_nascimento" class="input-data-copiavel" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA">
             </label>
             <label>
               <span>Renda (R$)</span>
@@ -232,24 +556,28 @@
             <label>
               <span>Telefone (DDI / DDD)</span>
               <div class="telefone-inline">
+                <span id="ddi-flag-badge" class="ddi-flag-badge" aria-hidden="true" style="display:inline-flex;align-items:center;padding:0 6px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);">
+                  <svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#009b3a"/><polygon points="10,2 18,7 10,12 2,7" fill="#fedf00"/><circle cx="10" cy="7" r="3" fill="#002776"/></svg>
+                </span>
                 <select id="input-cliente-ddi" name="cliente_ddi" aria-label="DDI do país">
-                  <option value="+55" selected>BR +55</option>
-                  <option value="+1">US +1</option>
-                  <option value="+351">PT +351</option>
-                  <option value="+54">AR +54</option>
-                  <option value="+34">ES +34</option>
-                  <option value="+39">IT +39</option>
-                  <option value="+44">GB +44</option>
-                  <option value="+49">DE +49</option>
-                  <option value="+33">FR +33</option>
-                  <option value="+81">JP +81</option>
-                  <option value="">Outro</option>
+                  <option value="+55" selected>🇧🇷 +55</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+351">🇵🇹 +351</option>
+                  <option value="+54">🇦🇷 +54</option>
+                  <option value="+34">🇪🇸 +34</option>
+                  <option value="+39">🇮🇹 +39</option>
+                  <option value="+44">🇬🇧 +44</option>
+                  <option value="+49">🇩🇪 +49</option>
+                  <option value="+33">🇫🇷 +33</option>
+                  <option value="+81">🇯🇵 +81</option>
+                  <option value="">🌐 Outro</option>
                 </select>
                 <input type="tel" id="input-cliente-telefone" name="cliente_telefone" placeholder="(11) 99999-9999">
               </div>
             </label>
           </div>
 
+          <!-- Dados de identificação e localização do empreendimento -->
           <div class="cadastro-row-empreendimento">
             <label class="cadastro-campo-padrao">
               <span>Empreendimento</span>
@@ -261,7 +589,37 @@
             </label>
             <label class="cadastro-campo-padrao">
               <span>Cidade / UF</span>
-              <input type="text" id="input-empreendimento-cidade-uf" name="empreendimento_cidade_uf" value="São Paulo / SP" readonly>
+              <input type="text" id="input-empreendimento-cidade-uf" name="empreendimento_cidade_uf" list="lista-cidades-uf" value="São Paulo / SP" placeholder="Selecione ou digite Cidade / UF">
+              <datalist id="lista-cidades-uf">
+                <option value="São Paulo / SP"></option>
+                <option value="Guarulhos / SP"></option>
+                <option value="Osasco / SP"></option>
+                <option value="Barueri / SP"></option>
+                <option value="Santo André / SP"></option>
+                <option value="São Bernardo do Campo / SP"></option>
+                <option value="São Caetano do Sul / SP"></option>
+                <option value="Diadema / SP"></option>
+                <option value="Mauá / SP"></option>
+                <option value="Taboão da Serra / SP"></option>
+                <option value="Cotia / SP"></option>
+                <option value="Itapevi / SP"></option>
+                <option value="Carapicuíba / SP"></option>
+                <option value="Santana de Parnaíba / SP"></option>
+                <option value="Suzano / SP"></option>
+                <option value="Mogi das Cruzes / SP"></option>
+                <option value="Campinas / SP"></option>
+                <option value="Jundiaí / SP"></option>
+                <option value="Santos / SP"></option>
+                <option value="São José dos Campos / SP"></option>
+                <option value="Sorocaba / SP"></option>
+                <option value="Ribeirão Preto / SP"></option>
+                <option value="Rio de Janeiro / RJ"></option>
+                <option value="Belo Horizonte / MG"></option>
+                <option value="Curitiba / PR"></option>
+                <option value="Porto Alegre / RS"></option>
+                <option value="Florianópolis / SC"></option>
+                <option value="Brasília / DF"></option>
+              </datalist>
             </label>
             <label class="cadastro-campo-padrao">
               <span>Região</span>
@@ -273,6 +631,7 @@
             </label>
           </div>
 
+          <!-- Dados financeiros e parâmetros de financiamento do imóvel -->
           <div class="cadastro-row-imovel">
             <label>
               <span data-i18n="campo_valor_imovel">Valor do Imóvel (R$)</span>
@@ -292,7 +651,7 @@
             </label>
             <label>
               <span>Prazo (meses)</span>
-              <input type="number" id="input-prazo" name="prazo_meses" min="1" placeholder="0">
+              <input type="number" id="input-prazo" name="prazo_meses" min="0" placeholder="0">
             </label>
             <label>
               <span>Prazo Obra (meses)</span>
@@ -308,239 +667,657 @@
             <label>
               <span>Índice</span>
               <select id="input-indice" name="indice_correcao">
-                <option value="">Nenhum</option>
+                <option value="NENHUM">Nenhum</option>
                 <option value="INCC">INCC</option>
-                <option value="IGPM">IGP-M</option>
+                <option value="IGP-M">IGP-M</option>
                 <option value="IPCA">IPCA</option>
               </select>
             </label>
             <label>
+              <span>Taxa Correção (% a.a.)</span>
+              <input type="text" id="input-taxa-correcao" name="taxa_correcao_anual_pct" placeholder="0,00">
+            </label>
+            <label>
               <span>Data Base</span>
-              <input type="date" id="input-data-base" name="data_base">
+              <input type="text" id="input-data-base" name="data_base" class="input-data-copiavel" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA">
             </label>
             <div class="form-actions form-actions-inline">
-              <button type="submit" class="btn-primary" id="btn-calcular-fluxo">Calcular e Sincronizar</button>
               <button type="reset" class="btn-secondary" id="btn-limpar-fluxo">Limpar</button>
             </div>
           </div>
+
+          <!-- -------------------------------------------------------------------
+               SEÇÃO 5.2: CAMPOS FINANCEIROS COMPLEMENTARES
+               -------------------------------------------------------------------
+               Agrupa os valores complementares utilizados na composição
+               da cobertura do imóvel e nos indicadores operacionais.
+          -->
+
+          <div id="bloco-campos-complementares">
+
+            <!-- Recursos de cobertura e composição do pagamento -->
+
+            <div><label for="input-fgts"><span>FGTS (R$)</span><input type="text" id="input-fgts" name="fgts" placeholder="0,00"></label></div>
+
+            <div><label for="input-pro-soluto-pre"><span>Pró-Soluto Pré-Chaves (R$)</span><input type="text" id="input-pro-soluto-pre" name="pro_soluto_pre_chaves" placeholder="0,00"></label></div>
+
+            <div><label for="input-pro-soluto-pos"><span>Pró-Soluto Pós-Chaves (R$)</span><input type="text" id="input-pro-soluto-pos" name="pro_soluto_pos_chaves" placeholder="0,00"></label></div>
+
+            <div><label for="input-parcela-bonus"><span>Parcela Bônus (R$)</span><input type="text" id="input-parcela-bonus" name="parcela_bonus_cliente" placeholder="0,00"></label></div>
+
+            <!-- Receita estimada e despesas operacionais mensais -->
+
+            <div><label for="input-aluguel-estimado"><span>Aluguel Estimado (R$/mês)</span><input type="text" id="input-aluguel-estimado" name="aluguel_estimado" placeholder="0,00"></label></div>
+
+            <div><label for="input-tx-adm"><span>Taxa Adm. (% aluguel)</span><input type="text" id="input-tx-adm" name="tx_adm" placeholder="0,00"></label></div>
+
+            <div><label for="input-iptu"><span>IPTU (R$/mês)</span><input type="text" id="input-iptu" name="iptu" placeholder="0,00"></label></div>
+
+            <div><label for="input-condominio"><span>Condomínio (R$/mês)</span><input type="text" id="input-condominio" name="condominio" placeholder="0,00"></label></div>
+
+            <div><label for="input-manutencao"><span>Manutenção (R$/mês)</span><input type="text" id="input-manutencao" name="manutencao" placeholder="0,00"></label></div>
+
+          </div>
+
         </form>
+
         <!-- [FIM] form-cadastro-imovel -->
 
+
         <!-- [INICIO] secao-subsidios: Tabela de subsídios MCMV e Casa Paulista -->
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 5.3: SUBSÍDIOS E PROGRAMAS DE APOIO À AQUISIÇÃO
+             ---------------------------------------------------------------------
+             Apresenta as opções de subsídio disponíveis no formulário,
+             seus estados de aplicação, informações de enquadramento
+             e campos destinados aos respectivos valores.
+        -->
+
         <section id="secao-subsidios" class="glass-panel" aria-label="Subsídios">
+
           <h2>Subsídios</h2>
+
           <div class="table-responsive">
+
             <table class="subsidios-table">
+
+              <!-- Cabeçalho de identificação e condições do subsídio -->
+
               <thead>
+
                 <tr>
+
                   <th>Nome</th>
+
                   <th>Tipo</th>
+
                   <th>Status</th>
+
                   <th>Observações</th>
+
                   <th>Tipo de Renda</th>
+
                   <th>Faixas de Renda</th>
+
                   <th>Aplicado</th>
+
                   <th>Valor (R$)</th>
+
                 </tr>
+
               </thead>
+
+
+              <!-- Registros dos programas de subsídio -->
+
               <tbody>
+
+                <!-- Programa Minha Casa Minha Vida -->
+
                 <tr data-subsidio="mcmv">
+
                   <td><strong>MINHA CASA MINHA VIDA</strong></td>
+
                   <td>MCMV</td>
+
                   <td><span id="sub-status-mcmv" class="badge-alerta is-neutro">Pendente</span></td>
+
                   <td id="sub-obs-mcmv" class="is-empty-cell"></td>
+
                   <td class="is-empty-cell"></td>
+
                   <td class="is-empty-cell"></td>
+
                   <td>
+
                     <label class="switch-toggle" aria-label="Aplicar Minha Casa Minha Vida">
+
                       <input type="checkbox" id="sub-toggle-mcmv">
+
                       <span class="switch-slider"></span>
+
                     </label>
+
                   </td>
+
                   <td><input type="text" id="sub-valor-mcmv" class="input-valor-tabela" placeholder="0,00"></td>
+
                 </tr>
+
+
+                <!-- Programa adicional Casa Paulista -->
+
                 <tr data-subsidio="casa-paulista">
+
                   <td><strong>CASA PAULISTA</strong></td>
+
                   <td>Adicional</td>
+
                   <td><span id="sub-status-cp" class="badge-alerta is-neutro">Pendente</span></td>
+
                   <td id="sub-obs-cp" class="is-empty-cell"></td>
+
                   <td id="sub-renda-tipo-cp">Familiar</td>
+
                   <td>
+
                     <select id="sub-faixa-cp" aria-label="Faixa de renda Casa Paulista">
+
                       <option value="">Selecione</option>
+
                       <option value="faixa1">R$ 850,00 - R$ 4.863,00</option>
+
                     </select>
+
                   </td>
+
                   <td>
+
                     <label class="switch-toggle" aria-label="Aplicar Casa Paulista">
+
                       <input type="checkbox" id="sub-toggle-cp">
+
                       <span class="switch-slider"></span>
+
                     </label>
+
                   </td>
+
                   <td><input type="text" id="sub-valor-cp" class="input-valor-tabela" placeholder="0,00"></td>
+
                 </tr>
+
               </tbody>
+
             </table>
+
           </div>
+
         </section>
+
         <!-- [FIM] secao-subsidios -->
 
+
         <!-- [INICIO] secao-proposta-construtora: Etapas, parcelas e alçadas de crédito -->
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 5.4: PROPOSTA E FLUXO FINANCEIRO DA CONSTRUTORA
+             ---------------------------------------------------------------------
+             Apresenta as etapas que compõem a proposta, suas quantidades
+             de parcelas, datas de pagamento, valores e limites de alçada.
+             O corpo da tabela é disponibilizado para preenchimento dinâmico
+             pelo módulo responsável pelo processamento do fluxo.
+        -->
+
         <section id="secao-proposta-construtora" class="glass-panel" aria-label="Proposta e Fluxo da Construtora">
+
+          <!-- Cabeçalho da proposta -->
+
           <header class="panel-header">
+
             <h2>Proposta</h2>
+
           </header>
 
+
+          <!-- Tabela de etapas, valores e validações financeiras -->
+
           <div class="table-responsive">
+
             <table id="tabela-fluxo-construtora" class="fluxo-table">
+
               <thead>
+
                 <tr>
+
                   <th>Etapa</th>
+
                   <th>QTD Parcelas</th>
+
                   <th>Início Pagamento (DD/MM/AAAA)</th>
+
                   <th>Valor Parcela</th>
+
                   <th>Valor Total</th>
+
                   <th class="col-fin-fluxo" aria-label="Alçada de crédito"></th>
+
                   <th>Valor Mínimo da Parcela</th>
+
                   <th>Limites Alçadas de Crédito</th>
+
                   <th class="col-violacao">Violação</th>
+
                 </tr>
+
               </thead>
+
+              <!-- Área de linhas geradas dinamicamente pelo JavaScript -->
+
               <tbody id="fluxo-linhas-corpo"></tbody>
+
             </table>
+
           </div>
+
         </section>
+
         <!-- [FIM] secao-proposta-construtora -->
 
+
         <!-- [INICIO] secao-repasse-fluxo: Resumo de repasse, bônus e comparativo VPL -->
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 5.5: REPASSE, VALORES PRETENDIDOS E COMPARATIVOS
+             ---------------------------------------------------------------------
+             Apresenta a composição da proposta, incluindo valores com e sem
+             parcela bônus, pro-soluto, valor presente e comparativo de valores
+             da tabela com os valores da proposta.
+        -->
+
         <section id="secao-repasse-fluxo" class="glass-panel" aria-label="Repasse">
+
+          <!-- Organização do resumo financeiro do repasse -->
+
           <div class="repasse-grid repasse-modelo-layout">
+
             <div class="repasse-label">REPASSE</div>
+
             <div class="repasse-tabela-com-alerta">
+
+              <!-- Valores de composição da proposta e do pro-soluto -->
+
               <table class="repasse-table">
+
                 <tbody>
+
                   <tr><td>Valor Proposta com Parcela Bônus</td><td id="repasse-com-bonus">R$ 0,00</td></tr>
+
                   <tr><td>Valor da Parcela Bônus</td><td id="repasse-bonus">R$ 0,00</td></tr>
+
                   <tr class="repasse-linha-pretendido">
+
                     <td>Valor da Proposta Sem Parcela Bônus</td>
+
                     <td id="repasse-sem-bonus">R$ 0,00</td>
+
                   </tr>
+
                   <tr><td>Pró-Soluto</td><td id="repasse-pro-soluto">R$ 0,00</td></tr>
+
                   <tr><td>Pró-Soluto Pré-Chaves</td><td id="repasse-pro-soluto-pre">R$ 0,00</td></tr>
+
                   <tr><td>Pró-Soluto Pós-Chaves</td><td id="repasse-pro-soluto-pos">R$ 0,00</td></tr>
+
                 </tbody>
+
               </table>
+
+
+              <!-- Área dinâmica de alertas relativos ao valor pretendido -->
+
               <span id="alerta-valor-pretendido" class="alerta-pretendido-lateral" aria-live="polite"></span>
+
             </div>
+
           </div>
 
+
+          <!-- -------------------------------------------------------------------
+               SEÇÃO 5.5.1: COMPARATIVO DE VALOR PRESENTE
+               -------------------------------------------------------------------
+               Exibe os valores presentes da tabela e da proposta,
+               suas diferenças e a variação percentual calculada.
+          -->
+
           <div class="comparativo-vp comparativo-modelo">
+
             <div class="vp-item"><span>Valor presente - Tabela</span><strong id="vp-tabela">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Valor presente - Proposta</span><strong id="vp-proposta">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Diferença</span><strong id="vp-diferenca" class="valor-negativo">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Variação</span><strong id="vp-variacao" class="valor-negativo">0%</strong></div>
+
             <span id="badge-variacao-vp" class="badge-alerta is-neutro">Perda: 0%</span>
+
           </div>
 
+
+          <!-- -------------------------------------------------------------------
+               SEÇÃO 5.5.2: COMPARATIVO DE VALORES SEM JUROS
+               -------------------------------------------------------------------
+               Apresenta a comparação entre o valor da unidade na tabela
+               e na proposta, considerando diferenças e variações percentuais.
+          -->
+
           <div class="comparativo-vp comparativo-modelo">
+
             <div class="vp-item"><span>Valor Unidade sem Juros - Tabela</span><strong id="sem-juros-tabela">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Valor Unidade sem Juros - Proposta</span><strong id="sem-juros-proposta">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Diferença</span><strong id="sem-juros-diferenca" class="valor-negativo">R$ 0,00</strong></div>
+
             <div class="vp-item"><span>Variação</span><strong id="sem-juros-variacao" class="valor-negativo">0%</strong></div>
+
           </div>
+
         </section>
+
         <!-- [FIM] secao-repasse-fluxo -->
 
+
         <!-- [INICIO] secao-comissoes: Divisão de comissões e premiação do corretor -->
+
+        <!-- ---------------------------------------------------------------------
+             SEÇÃO 5.6: DISTRIBUIÇÃO DE COMISSÕES E PREMIAÇÃO
+             ---------------------------------------------------------------------
+             Organiza a distribuição das comissões entre corretor, gerente,
+             gestor, superintendente e construtora.
+             A estrutura diferencia os percentuais de comissão, os valores
+             calculados, a premiação e os totais individuais.
+        -->
+
         <section id="secao-comissoes" class="glass-panel" aria-label="Comissões e Prêmio">
+
           <h2>Comissão Dividida</h2>
+
           <table class="comissoes-table">
+
+            <!-- Cabeçalhos das informações de comissão e premiação -->
+
             <thead>
+
               <tr>
+
                 <th>Participante</th>
+
                 <th class="col-rate">Comissão (%)</th>
+
                 <th class="col-amount">Valor Comissão (R$)</th>
+
                 <th class="col-rate">Prêmio (%)</th>
+
+                <th class="col-amount">Valor Prêmio (R$)</th>
+
                 <th class="col-amount">Total a Receber (R$)</th>
+
               </tr>
+
             </thead>
+
+
+            <!-- Participantes e respectivos campos de distribuição -->
+
             <tbody id="comissoes-corpo">
+
+
+              <!-- Corretor: comissão e premiação disponíveis -->
+
               <tr data-papel="corretor">
+
                 <td>Corretor</td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="com-pct-corretor" class="input-rate" value="0"></td>
+
                 <td id="com-val-corretor" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="prem-pct-corretor" class="input-rate" value="0"></td>
+
+                <td id="prem-val-corretor" class="col-amount col-premio-valor" data-campo="premio_valor"><span class="valor-premiacao-campo">R$ 0,00</span></td>
+
                 <td id="com-tot-corretor" class="col-amount">R$ 0,00</td>
+
               </tr>
+
+
+              <!-- Gerente: comissão disponível e campos de premiação inativos -->
+
               <tr data-papel="gerente">
+
                 <td>Gerente</td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="com-pct-gerente" class="input-rate" value="0"></td>
+
                 <td id="com-val-gerente" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="prem-pct-gerente" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+
+                <td id="prem-val-gerente" class="col-amount col-premio-valor is-empty-cell">—</td>
+
                 <td id="com-tot-gerente" class="col-amount">R$ 0,00</td>
+
               </tr>
+
+
+              <!-- Gestor: comissão disponível e campos de premiação inativos -->
+
               <tr data-papel="gestor">
+
                 <td>Gestor</td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="com-pct-gestor" class="input-rate" value="0"></td>
+
                 <td id="com-val-gestor" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="prem-pct-gestor" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+
+                <td id="prem-val-gestor" class="col-amount col-premio-valor is-empty-cell">—</td>
+
                 <td id="com-tot-gestor" class="col-amount">R$ 0,00</td>
+
               </tr>
+
+
+              <!-- Superintendente: comissão disponível e campos de premiação inativos -->
+
               <tr data-papel="superintendente">
+
                 <td>Superintendente</td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="com-pct-superintendente" class="input-rate" value="0"></td>
+
                 <td id="com-val-superintendente" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="prem-pct-superintendente" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+
+                <td id="prem-val-superintendente" class="col-amount col-premio-valor is-empty-cell">—</td>
+
                 <td id="com-tot-superintendente" class="col-amount">R$ 0,00</td>
+
               </tr>
+
+
+              <!-- Construtora: comissão disponível e campos de premiação inativos -->
+
               <tr data-papel="construtora">
+
                 <td>Construtora</td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="com-pct-construtora" class="input-rate" value="0"></td>
+
                 <td id="com-val-construtora" class="col-amount"><span class="valor-comissao-campo">R$ 0,00</span></td>
+
                 <td class="col-rate"><input type="number" step="0.01" id="prem-pct-construtora" class="input-rate input-premio-inativo" value="0" disabled tabindex="-1" aria-label="Prêmio (%) indisponível"></td>
+
+                <td id="prem-val-construtora" class="col-amount col-premio-valor is-empty-cell">—</td>
+
                 <td id="com-tot-construtora" class="col-amount">R$ 0,00</td>
+
               </tr>
+
             </tbody>
+
           </table>
+
         </section>
+
         <!-- [FIM] secao-comissoes -->
 
       </section>
+
       <!-- [FIM] sec-cadastro -->
 
+
       <!-- [INICIO] secoes-secundarias: Contêineres das abas auxiliares da SPA -->
+
+      <!-- =========================================================================
+           SEÇÃO 6: MÓDULOS SECUNDÁRIOS DA APLICAÇÃO
+           =========================================================================
+           Disponibiliza os contêineres destinados aos módulos de investidor,
+           gráficos detalhados, relatórios, configurações e ajuda.
+           Cada seção possui um identificador próprio utilizado pela navegação
+           e pelos mecanismos de atualização da interface.
+      -->
+
+
+      <!-- ---------------------------------------------------------------------
+           SEÇÃO 6.1: ANÁLISE DO INVESTIDOR
+           ---------------------------------------------------------------------
+           Área destinada à apresentação das informações e indicadores
+           relacionados à análise de investimento.
+      -->
+
       <section id="sec-investidor" class="spa-section glass-panel" aria-label="Investidor">
+
         <h2>Análise do Investidor</h2>
+
         <div id="painel-investidor"></div>
+
       </section>
+
+
+      <!-- ---------------------------------------------------------------------
+           SEÇÃO 6.2: GRÁFICOS DETALHADOS
+           ---------------------------------------------------------------------
+           Contêiner reservado para visualizações adicionais e análises
+           gráficas complementares ao dashboard principal.
+      -->
 
       <section id="sec-graficos" class="spa-section glass-panel" aria-label="Gráficos">
+
         <h2>Gráficos Detalhados</h2>
+
         <div id="painel-graficos"></div>
+
       </section>
+
+
+      <!-- ---------------------------------------------------------------------
+           SEÇÃO 6.3: RELATÓRIOS
+           ---------------------------------------------------------------------
+           Área reservada para apresentação de relatórios e informações
+           consolidadas da aplicação.
+      -->
 
       <section id="sec-relatorios" class="spa-section glass-panel" aria-label="Relatórios">
+
         <h2>Relatórios</h2>
+
         <div id="painel-relatorios"></div>
+
       </section>
+
+
+      <!-- ---------------------------------------------------------------------
+           SEÇÃO 6.4: CONFIGURAÇÕES
+           ---------------------------------------------------------------------
+           Contêiner destinado às opções de configuração e personalização
+           da aplicação.
+      -->
 
       <section id="sec-configuracoes" class="spa-section glass-panel" aria-label="Configurações">
+
         <h2>Configurações</h2>
+
         <div id="painel-configuracoes"></div>
+
       </section>
+
+
+      <!-- ---------------------------------------------------------------------
+           SEÇÃO 6.5: AJUDA E OPERAÇÕES DE IMPRESSÃO
+           ---------------------------------------------------------------------
+           Área destinada ao conteúdo de ajuda e aos comandos de impressão
+           e geração de arquivo PDF por meio do recurso de impressão do navegador.
+      -->
 
       <section id="sec-ajuda" class="spa-section glass-panel" aria-label="Ajuda">
-        <h2>Ajuda</h2>
+
+        <!-- Cabeçalho e comandos de impressão -->
+
+        <div class="panel-header">
+
+          <h2>Ajuda</h2>
+
+          <div class="form-actions form-actions-inline">
+
+            <button type="button" class="btn-secondary" id="btn-imprimir-relatorio" onclick="window.print()">Imprimir</button>
+
+            <button type="button" class="btn-primary" id="btn-salvar-pdf" onclick="window.print()">Salvar em PDF</button>
+
+          </div>
+
+        </div>
+
+        <!-- Área de conteúdo do módulo de ajuda -->
+
         <div id="painel-ajuda"></div>
+
       </section>
+
       <!-- [FIM] secoes-secundarias -->
 
+
     </main>
+
   </div>
 
+
+  <!-- =========================================================================
+       SEÇÃO 7: CARREGAMENTO DOS MÓDULOS JAVASCRIPT
+       =========================================================================
+       Importa os arquivos responsáveis pelo comportamento da interface,
+       pela atualização do dashboard e pelo processamento do cadastro,
+       fluxo financeiro, repasse e integração dos dados.
+  -->
+
   <!-- [INICIO] scripts-spa: Carregamento dos módulos JS do dashboard e do fluxo -->
+
+  <!-- Módulo responsável pela interface e atualização do dashboard -->
+
   <script src="/static/javascript/dashboard.js"></script>
+
+  <!-- Módulo responsável pelo cadastro e processamento do fluxo financeiro -->
+
   <script src="/static/javascript/cadastro-fluxo.js"></script>
+
   <!-- [FIM] scripts-spa -->
+
+
 </body>
+
 </html>

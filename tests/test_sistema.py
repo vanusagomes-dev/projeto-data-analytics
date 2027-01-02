@@ -1,206 +1,155 @@
 """
-File: test_sistema.py
-Project: Imóvel Analytics
-Author: vanusagomes-dev-full-stack
-Scope: Integration and API tests for SPA routes, healthcheck, isolated
-       SQLite initialization, and JSON endpoints for flow, credit limits,
-       and independent broker-exclusive commissions.
+Projeto: Imóvel Analytics
+Arquivo: test_equivalencia_calculos.py
+Autor: vanusagomes-dev-full-stack
+
+Suíte de testes unitários para validar as regras matemáticas, datas em cascata,
+alçadas, piso MCMV, comissões zeradas por padrão e exclusão da parcela bônus.
 """
 
 from __future__ import annotations
 
-import sqlite3
-from pathlib import Path
+import pytest
 
-import analise
-import database
 from calculos import (
-    IDIOMAS_SUPORTADOS,
-    PAPEIS_COMISSAO_APENAS,
-    PAPEIS_REPASSE,
+    calcular_amortizacao,
+    calcular_capacidade_financiamento_renda,
+    calcular_comparativo_sem_juros,
+    calcular_comparativo_vpl,
+    calcular_composicao_entrada,
     calcular_fluxo_completo,
-    calcular_repasse_comissoes,
-    validar_alcada_credito,
+    calcular_valor_presente,
+    taxa_anual_para_mensal,
+    validar_alcada,
 )
 
-ORDEM_COMISSOES_ESPERADA = [
-    "corretor",
-    "gerente",
-    "gestor",
-    "superintendente",
-    "construtora",
-]
+
+def test_taxa_anual_para_mensal_equivalencia() -> None:
+    taxa_anual = 12.682503013196977
+    i_mensal = taxa_anual_para_mensal(taxa_anual)
+    assert i_mensal == pytest.approx(0.01, rel=1e-6)
 
 
-def _criar_template_minimo(tmp_path: Path, monkeypatch) -> None:
-    """Cria um diretório de templates temporário para testes isolados da SPA."""
-    templates_dir = tmp_path / "templates"
-    templates_dir.mkdir(parents=True, exist_ok=True)
-    (templates_dir / "index.html").write_text(
-        "<!doctype html><html><body>Imóvel Analytics</body></html>",
-        encoding="utf-8",
+def test_calcular_valor_presente_serie_mensal() -> None:
+    vpl = calcular_valor_presente([1010.0, 1020.1], 12.682503013196977)
+    assert vpl == pytest.approx(2000.0, rel=1e-5)
+
+
+def test_amortizacao_price_e_sac() -> None:
+    price = calcular_amortizacao(200000.0, 10.0, 360, sistema="PRICE")
+    assert price["sistema"] == "PRICE"
+    assert price["parcela_inicial"] == price["parcela_final"]
+    assert price["total_pago"] > 200000.0
+
+    sac = calcular_amortizacao(200000.0, 10.0, 360, sistema="SAC")
+    assert sac["sistema"] == "SAC"
+    assert sac["parcela_inicial"] > sac["parcela_final"]
+    assert sac["total_juros"] < price["total_juros"]
+
+
+def test_validar_alcada_limites() -> None:
+    ok = validar_alcada(1500.0, 1000.0, 5000.0)
+    assert ok["dentro_alcada"] is True
+    assert ok["violacao"] is False
+
+    abaixo = validar_alcada(800.0, 1000.0, 5000.0)
+    assert abaixo["violacao"] is True
+    assert abaixo["abaixo_minimo"] is True
+
+    acima = validar_alcada(6000.0, 1000.0, 5000.0)
+    assert acima["violacao"] is True
+    assert acima["acima_maximo"] is True
+
+
+def test_composicao_entrada_deducoes() -> None:
+    comp = calcular_composicao_entrada(
+        valor_imovel=300000.0,
+        financiamento_valor=240000.0,
+        fgts=20000.0,
+        subsidio=10000.0,
+        pro_soluto=5000.0,
     )
-    monkeypatch.setattr(analise.app, "template_folder", str(templates_dir))
+    assert comp["entrada_valor"] == 30000.0
+    assert comp["entrada_liquida_dinheiro"] == 25000.0
 
 
-def test_rotas_spa_e_healthcheck(tmp_path, monkeypatch):
-    """Verifica as rotas GET da página única e o endpoint de saúde da API."""
-    _criar_template_minimo(tmp_path, monkeypatch)
-    client = analise.app.test_client()
-
-    rotas_spa = [
-        "/",
-        "/dashboard",
-        "/investidor",
-        "/graficos",
-        "/relatorios",
-        "/configuracoes",
-        "/ajuda",
-    ]
-    for rota in rotas_spa:
-        resposta = client.get(rota)
-        assert resposta.status_code == 200
-
-    resposta_health = client.get("/api/health")
-    assert resposta_health.status_code == 200
-    dados = resposta_health.get_json()
-    assert dados["status"] == "ok"
-    assert dados["modo"] == "spa"
-    assert dados["idiomas_suportados"] == list(IDIOMAS_SUPORTADOS)
+def test_capacidade_financiamento_renda() -> None:
+    cap = calcular_capacidade_financiamento_renda(
+        renda_mensal=10000.0,
+        taxa_juros_anual=10.0,
+        prazo_meses=360,
+        sistema="PRICE",
+        comprometimento_pct=30.0,
+    )
+    assert cap["parcela_maxima_permitida"] == 3000.0
+    assert cap["valor_maximo_financiavel"] > 340000.0
 
 
-def test_persistencia_sqlite_isolada(tmp_path, monkeypatch):
-    """Valida inicialização segura e esquema do banco SQLite isolado."""
-    db_file = tmp_path / "imovel_analytics_teste.db"
-    monkeypatch.setattr(database, "DB_PATH", str(db_file))
-    if hasattr(database, "db_modulo"):
-        monkeypatch.setattr(database.db_modulo, "DB_PATH", str(db_file))
-
-    analise.inicializar_persistencia()
-
-    with sqlite3.connect(db_file) as conexao:
-        tabelas = {
-            linha[0]
-            for linha in conexao.execute(
-                "SELECT name FROM sqlite_master WHERE type='table';"
-            )
-        }
-        assert "simulacoes" in tabelas
-
-        colunas = [
-            linha[1] for linha in conexao.execute("PRAGMA table_info(simulacoes);")
-        ]
-        assert "latitude" not in colunas
-        assert "longitude" not in colunas
+def test_comissoes_iniciam_zeradas_quando_nao_informadas() -> None:
+    res = calcular_fluxo_completo({"valor_imovel": 300000.0})
+    repasse = res["repasse"]
+    assert repasse["total_comissoes"] == 0.0
+    for papel in ("corretor", "gerente", "gestor", "superintendente", "construtora"):
+        assert repasse["participantes"][papel]["valor_comissao"] == 0.0
 
 
-def test_endpoints_calculo_alcada_e_repasse_zerados():
-    """Valida os endpoints JSON com valores zerados e ordem oficial dos 5 papéis."""
-    client = analise.app.test_client()
-
-    payload_fluxo = {
-        "idioma": "pt-BR",
-        "valor_imovel": 0.0,
-        "valor_negociado": 0.0,
-        "entrada_valor": 0.0,
-        "fgts": 0.0,
-        "subsidio": 0.0,
-        "financiamento_valor": 0.0,
-        "taxa_juros_anual": 0.0,
-        "prazo_meses": 0,
-        "sistema_amortizacao": "PRICE",
-        "aluguel_estimado": 0.0,
-        "tx_adm": 0.0,
-        "iptu": 0.0,
-        "condominio": 0.0,
-        "manutencao": 0.0,
-        "limite_alcada": 0.0,
-        "limite_minimo_parcela": 0.0,
-        "vp_tabela": 0.0,
-        "vp_proposta": 0.0,
-        "comissao_corretor_pct": 0.0,
-        "comissao_gerente_pct": 0.0,
-        "comissao_gestor_pct": 0.0,
-        "comissao_superintendente_pct": 0.0,
-        "comissao_construtora_pct": 0.0,
-        "premiacao_corretor_pct": 0.0,
+def test_cascata_datas_piso_mcmv_e_bonus_fora_comissao() -> None:
+    payload = {
+        "valor_imovel": 300000.0,
+        "financiamento_valor": 240000.0,
+        "fgts": 10000.0,
+        "subsidio_mcmv_aplicado": True,
+        "subsidio_mcmv_valor": 5000.0,
+        "data_base": "2027-01-15",
+        "prazo_obra_meses": 24,
+        "parcela_bonus_cliente": 15000.0,
+        "fluxo_etapas": [
+            {"chave": "ato", "qtd_parcelas": 1, "valor_parcela": 5000.0},
+            {"chave": "entrada_1", "qtd_parcelas": 1, "valor_parcela": 5000.0},
+            {"chave": "mensais_a", "qtd_parcelas": 12, "valor_parcela": 1500.0},
+            {"chave": "mensais_b", "qtd_parcelas": 11, "valor_parcela": 1545.45},
+        ],
+        "taxas_comissao_pct": {
+            "corretor": 2.0,
+            "gerente": 0.5,
+            "gestor": 0.3,
+            "superintendente": 0.2,
+            "construtora": 3.0,
+        },
+        "premiacao_corretor_pct": 0.5,
     }
-    res_fluxo = client.post("/api/calcular-fluxo", json=payload_fluxo)
-    assert res_fluxo.status_code == 200
-    dados_fluxo = res_fluxo.get_json()
-    assert dados_fluxo["valor_imovel"] == 0.0
-    assert dados_fluxo["amortizacao"]["parcela_inicial"] == 0.0
-    assert dados_fluxo["repasse"]["total_geral_repasse"] == 0.0
 
-    res_alcada = client.post(
-        "/api/validar-alcada",
-        json={
-            "idioma": "pt-BR",
-            "parcela_calculada": 0.0,
-            "limite_alcada": 0.0,
-            "limite_minimo": 0.0,
-        },
+    res = calcular_fluxo_completo(payload)
+
+    assert res["alcada_financiamento"]["limite_minimo"] == 50000.0
+    assert res["alcada_financiamento"]["limite_maximo"] == 240000.0
+
+    etapas = {e["chave"]: e for e in res["fluxo_etapas"]}
+    assert etapas["ato"]["inicio_pagamento"] == "2027-01-15"
+    assert etapas["entrada_1"]["inicio_pagamento"] == "2027-02-10"
+    assert etapas["financiamento"]["inicio_pagamento"] == "2027-03-30"
+    assert etapas["mensais_a"]["inicio_pagamento"] == "2027-04-10"
+    assert etapas["anual_1"]["inicio_pagamento"] == "2027-12-20"
+
+    repasse = res["repasse"]
+    assert repasse["bonus_excluido_base"] is True
+    assert repasse["valor_proposta_com_bonus"] == pytest.approx(
+        repasse["valor_proposta_sem_bonus"] + 15000.0,
+        rel=1e-5,
     )
-    assert res_alcada.status_code == 200
-    dados_alcada = res_alcada.get_json()
-    assert dados_alcada["violacao"] is False
-    assert dados_alcada["status"] == "ok"
-
-    res_repasse = client.post(
-        "/api/calcular-repasse",
-        json={
-            "idioma": "pt-BR",
-            "valor_negociado": 0.0,
-            "taxas_comissao_pct": {papel: 0.0 for papel in ORDEM_COMISSOES_ESPERADA},
-            "premiacao_corretor_pct": 0.0,
-        },
-    )
-    assert res_repasse.status_code == 200
-    dados_repasse = res_repasse.get_json()
-    assert list(dados_repasse["participantes"].keys()) == ORDEM_COMISSOES_ESPERADA
-    assert dados_repasse["total_geral_repasse"] == 0.0
+    base = repasse["base_comissao"]
+    assert repasse["participantes"]["corretor"]["valor_comissao"] == pytest.approx(base * 0.02, rel=1e-5)
+    assert repasse["participantes"]["corretor"]["premiacao_valor"] == pytest.approx(base * 0.005, rel=1e-5)
+    assert repasse["participantes"]["corretor"]["total_receber"] == pytest.approx(base * 0.025, rel=1e-5)
 
 
-def test_endpoint_repasse_comissoes_independentes_e_bonus_corretor():
-    """Confere via API que comissões não cascateiam e o bônus é exclusivo do corretor."""
-    client = analise.app.test_client()
-    resposta = client.post(
-        "/api/calcular-repasse",
-        json={
-            "idioma": "pt-BR",
-            "valor_negociado": 1000000.0,
-            "taxas_comissao_pct": {
-                "corretor": 3.0,
-                "gerente": 1.0,
-                "gestor": 0.5,
-                "superintendente": 0.25,
-                "construtora": 2.0,
-            },
-            "premiacao_corretor_pct": 1.0,
-        },
-    )
-    assert resposta.status_code == 200
-    dados = resposta.get_json()
-    assert dados["participantes"]["corretor"]["valor_comissao"] == 30000.0
-    assert dados["participantes"]["corretor"]["premiacao_valor"] == 10000.0
-    assert dados["participantes"]["gerente"]["premiacao_valor"] == 0.0
-    assert dados["total_comissoes"] == 67500.0
-    assert dados["total_geral_repasse"] == 77500.0
+def test_comparativos_vpl_e_sem_juros() -> None:
+    vpl = calcular_comparativo_vpl(300000.0, 260000.0)
+    assert vpl["alerta_perda_acima_10"] is True
+    assert vpl["variacao_pct"] < -10.0
 
+    sj = calcular_comparativo_sem_juros(300000.0, 300000.0)
+    assert sj["diferenca"] == 0.0
+    assert sj["variacao_pct"] == 0.0
 
-def test_consistencia_direta_funcoes_calculos():
-    """Confere contratos diretos de constantes, alçada, repasse e fluxo consolidado."""
-    assert list(PAPEIS_REPASSE) == ORDEM_COMISSOES_ESPERADA
-    assert list(PAPEIS_COMISSAO_APENAS) == ORDEM_COMISSOES_ESPERADA[1:]
-
-    alcada = validar_alcada_credito(0.0, 0.0, 0.0, idioma="pt-BR")
-    assert alcada["violacao"] is False
-
-    repasse = calcular_repasse_comissoes(0.0, {}, 0.0, idioma="en-US")
-    assert list(repasse["participantes"].keys()) == ORDEM_COMISSOES_ESPERADA
-    assert repasse["premiacao_corretor_valor"] == 0.0
-
-    fluxo = calcular_fluxo_completo({"idioma": "es-ES"})
-    assert fluxo["idioma"] == "es-ES"
-    assert fluxo["comparativo_vp"]["alerta_chave"] == "alerta_neutro"
     

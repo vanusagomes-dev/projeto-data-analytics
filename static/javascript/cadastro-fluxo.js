@@ -3,11 +3,15 @@
  * Arquivo: static/javascript/cadastro-fluxo.js
  * Autor: vanusagomes-dev-full-stack
  *
- * Orquestra o fluxo financeiro da proposta: normalização e validação de etapas,
- * geração automática de vencimentos por régua de dias, sincronização de alçadas
- * e amortização, recálculo de repasse e valor pretendido, comparativos de VPL
- * e juros, distribuição de comissões e envio a /api/calcular-fluxo.
+ * Orquestrador financeiro da proposta na SPA: normaliza e valida etapas,
+ * calcula quantidades e datas automáticas em cascata, sincroniza alçadas e
+ * amortização, recalcula repasse, comparativos de VPL/sem juros e comissões
+ * sobre a base líquida sem parcela bônus.
  */
+
+// ============================================================================
+// SEÇÃO 1: CONSTANTES, REGRAS DE RÉGUA E ESTADO DO FLUXO
+// ============================================================================
 
 const ETAPAS_FLUXO_PADRAO = [
   { chave: "ato", label: "Ato", aliases: ["ato", "entrada_ato"] },
@@ -23,16 +27,14 @@ const ETAPAS_FLUXO_PADRAO = [
   { chave: "mensal_pos", label: "Mensal Pós", aliases: ["mensal_pos", "pos_obra", "pos_chaves"] },
 ];
 
-const ETAPAS_ENTRADA_CHAVES = ["ato", "entrada_1", "entrada_2", "entrada_3"];
 const ETAPAS_MENSAIS_MULTIPLICATIVAS = ["mensais_a", "mensais_b", "mensal_pos"];
-const ETAPAS_ANUAIS_CHAVES = ["anual_1", "anual_2", "anual_3"];
-const ETAPAS_ENTRADA_PRAZO_CHAVES = ["entrada_1", "entrada_2", "entrada_3"];
+const PISO_FINANCIAMENTO_MCMV = 50000;
 
 const REGRA_DIAS_PADRAO = {
-  entradas: 5,
-  financiamento: 25,
+  entradas: 10,
+  mensais: 10,
+  financiamento: 30,
   anuais: 20,
-  mensaisPos: 10,
 };
 
 const PAPEIS_COMISSAO_FLUXO = [
@@ -51,17 +53,18 @@ const PARAMETROS_REFERENCIA_FINANCIAMENTO = {
   trMensalPct: 0,
   mipDfiMensalPct: 0,
   taxaAdmMensal: 0,
+  atoMinimoFallback: 1000,
   avisoNaoOficial:
     "Simulação preliminar sujeita a INCC contratual, aprovação bancária mediante documentação e contrato comercial com a construtora.",
 };
 
-/* Estado centralizado do módulo para preservar overrides manuais e requisições ativas. */
 const estadoFluxo = {
   ultimoResultado: null,
   ultimoPayload: null,
   controllerAtivo: null,
   ultimaAssinaturaEnvio: "",
   timestampUltimoEnvio: 0,
+  debounceCalculoTimer: null,
   financiamentoEscolhidoManual: null,
   financiamentoEditadoPeloUsuario: false,
   financiamentoParcelaSimulada: null,
@@ -71,9 +74,13 @@ const estadoFluxo = {
   totaisManuaisPorEtapa: {},
   ultimaDataBaseBr: "",
   parametrosReferencia: { ...PARAMETROS_REFERENCIA_FINANCIAMENTO },
+  sincronizandoCiclo: false,
 };
 
-/* Converte valores monetários ou numéricos em pt-BR/en-US para número finito. */
+// ============================================================================
+// SEÇÃO 2: PARSING NUMÉRICO, DATAS BR/ISO E FORMATAÇÃO I18N
+// ============================================================================
+
 function parseValorFluxo(valor) {
   if (typeof valor === "number") return Number.isFinite(valor) ? valor : 0;
   if (valor === null || valor === undefined || valor === "") return 0;
@@ -89,7 +96,6 @@ function parseValorFluxo(valor) {
   return Number.isFinite(numero) ? numero : 0;
 }
 
-/* Normaliza datas ISO ou parciais para o padrão brasileiro DD/MM/AAAA. */
 function normalizarDataBr(valor) {
   if (!valor) return "";
   const texto = String(valor).trim();
@@ -106,7 +112,6 @@ function normalizarDataBr(valor) {
   return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
 }
 
-/* Valida e converte uma data DD/MM/AAAA em instância Date local. */
 function parseDataBrParaDate(valor) {
   const br = normalizarDataBr(valor);
   const match = br.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -133,14 +138,12 @@ function formatarDateParaBr(data) {
   return `${dia}/${mes}/${ano}`;
 }
 
-/* Constrói data válida no mês/ano informado respeitando o último dia do mês. */
 function construirDataComDiaValido(ano, mesZeroBased, diaDesejado) {
   const ultimoDiaMes = new Date(ano, mesZeroBased + 1, 0).getDate();
   const diaSeguro = Math.min(Math.max(Number(diaDesejado) || 1, 1), ultimoDiaMes);
   return new Date(ano, mesZeroBased, diaSeguro);
 }
 
-/* Avança meses mantendo a régua de dia configurada (ex.: 5, 10, 20 ou 25). */
 function adicionarMesesComRegua(dataBase, deslocamentoMeses, diaRegua) {
   const anoBase = dataBase.getFullYear();
   const mesBase = dataBase.getMonth();
@@ -157,7 +160,6 @@ function dataBrParaIso(valor) {
   return `${ano}-${mes}-${dia}`;
 }
 
-/* Aplica máscara e suporte a colagem de datas sem quebrar a digitação. */
 function aplicarMascaraDataCopiavel(input) {
   if (!input) return;
   input.addEventListener("paste", (ev) => {
@@ -195,7 +197,6 @@ function formatarMoedaFluxo(valor) {
   });
 }
 
-/* Formata percentuais respeitando o locale ativo e sinal explícito quando solicitado. */
 function formatarPercentualFluxo(valor, casas = 2, options = {}) {
   const lang = obterIdiomaAtivoFluxo();
   const num = Number(valor);
@@ -209,6 +210,10 @@ function formatarPercentualFluxo(valor, casas = 2, options = {}) {
   }
   return formatado;
 }
+
+// ============================================================================
+// SEÇÃO 3: HELPERS DE DOM, ÍCONES SVG E LEITURA DE CAMPOS
+// ============================================================================
 
 function setTextoFluxo(id, texto) {
   const el = document.getElementById(id);
@@ -228,12 +233,71 @@ function setValorComissaoFluxo(papel, texto) {
   span.textContent = texto;
 }
 
-/* Renderiza o indicador SVG de conformidade ou violação de alçada por etapa. */
-function criarSvgViolacao(temViolacao) {
-  const svgNS = "http://www.w3.org/2000/svg";
+function garantirSlotPremioCorretor() {
+  const inputPremPct = document.getElementById("prem-pct-corretor");
+  if (!inputPremPct) return null;
+
+  const row = inputPremPct.closest("tr") || inputPremPct.parentElement;
+  if (!row) return null;
+
+  let slot =
+    row.querySelector(
+      '[data-campo="premio_valor"], [data-prem-valor], #prem-val-corretor, #prem-valor-corretor'
+    ) || null;
+
+  if (!slot && inputPremPct.tagName === "INPUT") {
+    const tdPct = inputPremPct.closest("td");
+    const tdTot = document.getElementById("com-tot-corretor")?.closest("td");
+    const candidato = tdPct?.nextElementSibling;
+    if (candidato && candidato !== tdTot) {
+      slot = candidato;
+    } else if (tdPct && tdTot && tdPct.parentElement === tdTot.parentElement) {
+      const novoTd = document.createElement("td");
+      novoTd.id = "prem-val-corretor";
+      novoTd.className = "col-amount col-premio-valor";
+      novoTd.dataset.campo = "premio_valor";
+      tdPct.parentElement.insertBefore(novoTd, tdTot);
+      slot = novoTd;
+    }
+  }
+
+  return slot;
+}
+
+function setPremiacaoComissaoFluxo(papel, texto) {
+  if (papel !== "corretor") {
+    const elOutro = document.getElementById(`prem-val-${papel}`);
+    if (elOutro) elOutro.textContent = "—";
+    return;
+  }
+
+  const slot = garantirSlotPremioCorretor() || document.getElementById("prem-val-corretor");
+  if (!slot) return;
+
+  if (slot.tagName === "INPUT" && "value" in slot) {
+    slot.value = texto;
+    return;
+  }
+
+  let span = slot.querySelector(".valor-premiacao-campo");
+  if (!span) {
+    span = document.createElement("span");
+    span.className = "valor-premiacao-campo";
+    slot.textContent = "";
+    slot.appendChild(span);
+  }
+  span.textContent = texto;
+}
+
+function criarSvgViolacao(temViolacao, ativo = true) {
+  const svgNS = "http://w3.org";
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
+  if (!ativo) {
+    svg.classList.add("svg-violacao-neutro");
+    return svg;
+  }
   svg.classList.add(temViolacao ? "svg-violacao-erro" : "svg-violacao-ok");
 
   const circle = document.createElementNS(svgNS, "circle");
@@ -316,10 +380,75 @@ function obterRendaReferenciaFluxo(resultado = {}, payload = {}) {
   return primeiroValorPositivo(
     payload.renda_mensal,
     resultado.renda_mensal,
+    document.getElementById("input-cliente-renda")?.value,
     document.getElementById("input-renda")?.value,
     document.querySelector('[name="cliente_renda"]')?.value
   );
 }
+
+function coletarSubsidiosPayload() {
+  const mcmvAtivo = Boolean(document.getElementById("sub-toggle-mcmv")?.checked);
+  const mcmvValor = parseValorFluxo(document.getElementById("sub-valor-mcmv")?.value);
+  const cpAtivo = Boolean(document.getElementById("sub-toggle-cp")?.checked);
+  const cpValor = parseValorFluxo(document.getElementById("sub-valor-cp")?.value);
+  const cpFaixa = document.getElementById("sub-faixa-cp")?.value || "";
+  return {
+    subsidio_mcmv_aplicado: mcmvAtivo,
+    subsidio_mcmv_valor: mcmvAtivo ? mcmvValor : 0,
+    subsidio_cp_aplicado: cpAtivo,
+    subsidio_cp_valor: cpAtivo ? cpValor : 0,
+    subsidio_cp_faixa: cpFaixa,
+    subsidio_total: (mcmvAtivo ? mcmvValor : 0) + (cpAtivo ? cpValor : 0),
+  };
+}
+
+function coletarCamposComplementaresFluxo() {
+  const fgts = Math.max(parseValorFluxo(document.getElementById("input-fgts")?.value), 0);
+  const proSolutoPre = Math.max(
+    parseValorFluxo(document.getElementById("input-pro-soluto-pre")?.value),
+    0
+  );
+  const proSolutoPos = Math.max(
+    parseValorFluxo(document.getElementById("input-pro-soluto-pos")?.value),
+    0
+  );
+  const parcelaBonus = Math.max(
+    parseValorFluxo(document.getElementById("input-parcela-bonus")?.value),
+    0
+  );
+  const aluguelEstimado = Math.max(
+    parseValorFluxo(document.getElementById("input-aluguel-estimado")?.value),
+    0
+  );
+  const txAdm = Math.max(parseValorFluxo(document.getElementById("input-tx-adm")?.value), 0);
+  const iptu = Math.max(parseValorFluxo(document.getElementById("input-iptu")?.value), 0);
+  const condominio = Math.max(
+    parseValorFluxo(document.getElementById("input-condominio")?.value),
+    0
+  );
+  const manutencao = Math.max(
+    parseValorFluxo(document.getElementById("input-manutencao")?.value),
+    0
+  );
+
+  return {
+    fgts,
+    pro_soluto: proSolutoPre + proSolutoPos,
+    pro_soluto_pre_chaves: proSolutoPre,
+    pro_soluto_pos_chaves: proSolutoPos,
+    parcela_bonus_cliente: parcelaBonus,
+    valor_bonus: parcelaBonus,
+    aluguel_estimado: aluguelEstimado,
+    tx_adm: txAdm,
+    iptu,
+    condominio,
+    manutencao,
+  };
+}
+
+// ============================================================================
+// SEÇÃO 4: AMORTIZAÇÃO DE REFERÊNCIA E ALÇADA DE FINANCIAMENTO
+// ============================================================================
 
 function obterSistemaAmortizacaoAtivo() {
   const raw =
@@ -332,16 +461,16 @@ function obterSistemaAmortizacaoAtivo() {
 
 function obterParametrosReferenciaBanco(resultado = {}, payload = {}) {
   const base = estadoFluxo.parametrosReferencia;
-  const prazoInformado =
-    parseValorFluxo(
-      payload.prazo_meses ??
-        document.getElementById("input-prazo")?.value ??
-        resultado.amortizacao?.prazo_meses
-    ) || base.prazoMaximoMeses;
-  const prazoMeses = Math.min(
-    Math.max(Math.round(prazoInformado), 1),
-    base.prazoMaximoMeses
-  );
+  const rawPrazo =
+    payload.prazo_meses ??
+    document.getElementById("input-prazo")?.value ??
+    resultado.amortizacao?.prazo_meses ??
+    0;
+  const prazoInformado = Math.max(parseValorFluxo(rawPrazo), 0);
+  const prazoMeses =
+    prazoInformado > 0
+      ? Math.min(Math.round(prazoInformado), base.prazoMaximoMeses)
+      : 0;
 
   return {
     sistema: obterSistemaAmortizacaoAtivo(),
@@ -370,7 +499,6 @@ function obterParametrosReferenciaBanco(resultado = {}, payload = {}) {
   };
 }
 
-/* Estima a parcela inicial de referência em PRICE ou SAC quando não há simulação explícita. */
 function calcularEstimativaAmortizacaoBanco(valorFinanciado, resultado = {}, payload = {}) {
   const params = obterParametrosReferenciaBanco(resultado, payload);
   const parcelaInformada = obterParcelaFinanciamentoCadastro(resultado, payload);
@@ -383,7 +511,7 @@ function calcularEstimativaAmortizacaoBanco(valorFinanciado, resultado = {}, pay
   }
 
   const principal = Math.max(parseValorFluxo(valorFinanciado), 0);
-  if (principal <= 0) {
+  if (principal <= 0 || params.prazoMeses <= 0) {
     return { sistema: params.sistema, parcelaEstimada: 0, prazoMeses: params.prazoMeses };
   }
 
@@ -412,36 +540,38 @@ function resolverLimitesFinanciamentoFluxo(resultado = {}, payload = {}) {
   const alcadaFin = resultado.alcada_financiamento || {};
   const alcada = resultado.alcada || {};
   const amortizacao = resultado.amortizacao || {};
-  const valorImovelRef = obterValorImovelReferencia(resultado, payload);
   const sistema = obterSistemaAmortizacaoAtivo();
-  const quotaRef =
-    sistema === "SAC"
-      ? estadoFluxo.parametrosReferencia.quotaSacReferenciaPct
-      : estadoFluxo.parametrosReferencia.quotaPadraoPct;
+  const valorImovel = obterValorImovelReferencia(resultado, payload);
 
-  const maxBackend = primeiroValorPositivo(
+  const max = primeiroValorPositivo(
     alcadaFin.limite_alcada,
     alcadaFin.limite_maximo,
     alcadaFin.maximo,
     amortizacao.financiamento_max,
     alcada.financiamento_max,
-    payload.financiamento_max
+    payload.financiamento_max,
+    valorImovel > 0
+      ? valorImovel * (PARAMETROS_REFERENCIA_FINANCIAMENTO.quotaPadraoPct / 100)
+      : 0
   );
-  const max = maxBackend > 0 ? maxBackend : valorImovelRef * (quotaRef / 100);
 
-  const minBackend = primeiroValorPositivo(
+  const min = primeiroValorPositivo(
     alcadaFin.limite_minimo,
     alcadaFin.minimo,
     amortizacao.financiamento_min,
     alcada.financiamento_min,
-    payload.financiamento_min
+    payload.financiamento_min,
+    valorImovel > 0 ? Math.min(PISO_FINANCIAMENTO_MCMV, max || PISO_FINANCIAMENTO_MCMV) : 0
   );
-  const min = minBackend > 0 ? minBackend : max > 0 ? max * 0.5 : 0;
 
   const valorEscolhido =
     estadoFluxo.financiamentoEscolhidoManual !== null
       ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
-      : 0;
+      : primeiroValorPositivo(
+          payload.financiamento_valor,
+          document.getElementById("input-financiamento")?.value,
+          amortizacao.valor_financiado
+        );
 
   return { valor: valorEscolhido, min, max, sistema };
 }
@@ -472,7 +602,7 @@ function criarFaixaMinMaxDiscreta(minVal, maxVal) {
     lbl.style.opacity = "0.72";
 
     const val = document.createElement("span");
-    val.textContent = formatarMoedaFluxo(valor);
+    val.textContent = valor > 0 ? formatarMoedaFluxo(valor) : "—";
     val.style.fontSize = "0.85rem";
 
     wrap.append(lbl, val);
@@ -497,8 +627,8 @@ function sincronizarAvisoContratoFluxo() {
 function renderizarFaixaAlcadaFinanciamento(resultado = {}, payload = {}) {
   const limites = resolverLimitesFinanciamentoFluxo(resultado, payload);
   setTextoFluxo("alcada-fin-valor", formatarMoedaFluxo(limites.valor));
-  setTextoFluxo("alcada-fin-min", formatarMoedaFluxo(limites.min));
-  setTextoFluxo("alcada-fin-max", formatarMoedaFluxo(limites.max));
+  setTextoFluxo("alcada-fin-min", limites.min > 0 ? formatarMoedaFluxo(limites.min) : "—");
+  setTextoFluxo("alcada-fin-max", limites.max > 0 ? formatarMoedaFluxo(limites.max) : "—");
   sincronizarAvisoContratoFluxo();
 
   const badge = document.getElementById("financiamento-status-violacao");
@@ -507,7 +637,45 @@ function renderizarFaixaAlcadaFinanciamento(resultado = {}, payload = {}) {
   badge.textContent = limites.valor > 0 ? "1 financiamento (ref.)" : "Aguardando valor";
 }
 
-/* Cria inputs numéricos com máscara monetária ou inteira e foco editável. */
+// ============================================================================
+// SEÇÃO 5: RÉGUA DE QUANTIDADES, VENCIMENTOS E NORMALIZAÇÃO DE ETAPAS
+// ============================================================================
+
+function sugerirQuantidadesPorPrazoObra(prazoObraMeses) {
+  const prazo = Math.max(Number(prazoObraMeses) || 0, 0);
+  if (prazo <= 0) {
+    return {
+      ato: 1,
+      entrada_1: 0,
+      entrada_2: 0,
+      entrada_3: 0,
+      mensais_a: 0,
+      anual_1: 0,
+      mensais_b: 0,
+      anual_2: 0,
+      anual_3: 0,
+      mensal_pos: 0,
+    };
+  }
+  const entrada1 = prazo >= 2 ? 1 : 0;
+  const mesesMensais = Math.max(prazo - entrada1, 1);
+  const mensaisA = mesesMensais <= 6 ? mesesMensais : Math.ceil(mesesMensais / 2);
+  const mensaisB = mesesMensais <= 6 ? 0 : Math.max(mesesMensais - mensaisA, 0);
+
+  return {
+    ato: 1,
+    entrada_1: entrada1,
+    entrada_2: 0,
+    entrada_3: 0,
+    mensais_a: mensaisA,
+    anual_1: prazo >= 12 ? 1 : 0,
+    mensais_b: mensaisB,
+    anual_2: prazo >= 24 ? 1 : 0,
+    anual_3: prazo >= 36 ? 1 : 0,
+    mensal_pos: 0,
+  };
+}
+
 function criarInputNumericoFluxo(
   valorInicial,
   classesInput = ["input-numero-fluxo"],
@@ -546,7 +714,13 @@ function criarInputNumericoFluxo(
   input.addEventListener("focus", () => {
     if (options.somenteLeitura) return;
     const atual = parseValorFluxo(input.value);
-    input.value = atual > 0 ? String(atual) : "";
+    if (atual > 0) {
+      input.value = isInteiro
+        ? String(Math.round(atual))
+        : atual.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else {
+      input.value = "";
+    }
   });
 
   input.addEventListener("blur", () => {
@@ -581,35 +755,54 @@ function sincronizarDataBaseOverride() {
   return parseDataBrParaDate(dataBaseBr);
 }
 
-/* Gera as datas automáticas seguindo a régua de dias por etapa e o prazo de obra informado. */
 function calcularDatasAutomaticasPorEtapa(etapas = []) {
   const dataBase = sincronizarDataBaseOverride();
   const mapaDatas = {};
   if (!dataBase) return mapaDatas;
 
   mapaDatas.ato = formatarDateParaBr(dataBase);
+  let cursorEntradas = parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.ato) || dataBase;
 
-  const entrada1 = adicionarMesesComRegua(dataBase, 1, REGRA_DIAS_PADRAO.entradas);
-  const entrada2 = adicionarMesesComRegua(dataBase, 2, REGRA_DIAS_PADRAO.entradas);
-  const entrada3 = adicionarMesesComRegua(dataBase, 3, REGRA_DIAS_PADRAO.entradas);
-  mapaDatas.entrada_1 = formatarDateParaBr(entrada1);
-  mapaDatas.entrada_2 = formatarDateParaBr(entrada2);
-  mapaDatas.entrada_3 = formatarDateParaBr(entrada3);
+  ["entrada_1", "entrada_2", "entrada_3"].forEach((chaveEnt) => {
+    const dtCalc = adicionarMesesComRegua(cursorEntradas, 1, REGRA_DIAS_PADRAO.entradas);
+    const dtManual = parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa[chaveEnt]);
+    const dtEfetiva = dtManual || dtCalc;
+    mapaDatas[chaveEnt] = formatarDateParaBr(dtEfetiva);
 
-  let maiorEntrada = entrada1;
-  [entrada2, entrada3].forEach((dt) => {
-    const etapaRef = etapas.find((e) =>
-      (dt === entrada2 && e.chave === "entrada_2") ||
-      (dt === entrada3 && e.chave === "entrada_3")
-    );
-    if (etapaRef && (etapaRef.valorTotal > 0 || etapaRef.valorParcela > 0 || etapaRef.qtdParcelas > 0)) {
-      maiorEntrada = dt;
+    const refEtapa = etapas.find((e) => e.chave === chaveEnt);
+    const estaAtiva =
+      refEtapa &&
+      (refEtapa.qtdParcelas > 0 || refEtapa.valorParcela > 0 || refEtapa.valorTotal > 0);
+
+    if (estaAtiva) {
+      cursorEntradas = dtEfetiva;
     }
   });
 
-  const deslocamentoFin = maiorEntrada.getDate() >= REGRA_DIAS_PADRAO.financiamento ? 1 : 1;
-  const dataFin = adicionarMesesComRegua(maiorEntrada, deslocamentoFin, REGRA_DIAS_PADRAO.financiamento);
-  mapaDatas.financiamento = formatarDateParaBr(dataFin);
+  const dtFinCalc = adicionarMesesComRegua(cursorEntradas, 1, REGRA_DIAS_PADRAO.financiamento);
+  const dtFinEfetiva =
+    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.financiamento) || dtFinCalc;
+  mapaDatas.financiamento = formatarDateParaBr(dtFinEfetiva);
+
+  const dtMensaisACalc = adicionarMesesComRegua(dtFinEfetiva, 1, REGRA_DIAS_PADRAO.mensais);
+  const dtMensaisAEfetiva =
+    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.mensais_a) || dtMensaisACalc;
+  mapaDatas.mensais_a = formatarDateParaBr(dtMensaisAEfetiva);
+
+  const etapaA = etapas.find((e) => e.chave === "mensais_a");
+  const qtdA = Math.max(
+    Number(estadoFluxo.qtdManuaisPorEtapa.mensais_a ?? etapaA?.qtdParcelas ?? 0) || 0,
+    0
+  );
+  const deslocamentoB = qtdA > 0 ? qtdA : 1;
+  const dtMensaisBCalc = adicionarMesesComRegua(
+    dtMensaisAEfetiva,
+    deslocamentoB,
+    REGRA_DIAS_PADRAO.mensais
+  );
+  const dtMensaisBEfetiva =
+    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.mensais_b) || dtMensaisBCalc;
+  mapaDatas.mensais_b = formatarDateParaBr(dtMensaisBEfetiva);
 
   const anoInicialAnual =
     dataBase.getMonth() === 11 && dataBase.getDate() > REGRA_DIAS_PADRAO.anuais
@@ -619,90 +812,44 @@ function calcularDatasAutomaticasPorEtapa(etapas = []) {
   const anual1 = construirDataComDiaValido(anoInicialAnual, 11, REGRA_DIAS_PADRAO.anuais);
   const anual2 = construirDataComDiaValido(anoInicialAnual + 1, 11, REGRA_DIAS_PADRAO.anuais);
   const anual3 = construirDataComDiaValido(anoInicialAnual + 2, 11, REGRA_DIAS_PADRAO.anuais);
-  mapaDatas.anual_1 = formatarDateParaBr(anual1);
-  mapaDatas.anual_2 = formatarDateParaBr(anual2);
-  mapaDatas.anual_3 = formatarDateParaBr(anual3);
+  mapaDatas.anual_1 =
+    estadoFluxo.datasManuaisPorEtapa.anual_1 || formatarDateParaBr(anual1);
+  mapaDatas.anual_2 =
+    estadoFluxo.datasManuaisPorEtapa.anual_2 || formatarDateParaBr(anual2);
+  mapaDatas.anual_3 =
+    estadoFluxo.datasManuaisPorEtapa.anual_3 || formatarDateParaBr(anual3);
 
-  /* Encadeia mensais_a na régua das entradas e mensais_b após o término efetivo de mensais_a. */
-  mapaDatas.mensais_a = mapaDatas.entrada_1;
-  const etapaMensaisA = etapas.find((e) => e.chave === "mensais_a");
-  const qtdMensaisA = Math.max(
-    Number(
-      estadoFluxo.qtdManuaisPorEtapa.mensais_a ??
-        etapaMensaisA?.qtdParcelas ??
-        0
-    ) || 0,
+  const etapaB = etapas.find((e) => e.chave === "mensais_b");
+  const qtdB = Math.max(
+    Number(estadoFluxo.qtdManuaisPorEtapa.mensais_b ?? etapaB?.qtdParcelas ?? 0) || 0,
     0
   );
-  const dataBaseMensaisA =
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.mensais_a) ||
-    parseDataBrParaDate(mapaDatas.mensais_a) ||
-    entrada1;
-  const diaReguaMensaisB =
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.mensais_b)?.getDate() ||
-    REGRA_DIAS_PADRAO.entradas;
-  const dataMensaisB =
-    qtdMensaisA > 0
-      ? adicionarMesesComRegua(dataBaseMensaisA, qtdMensaisA, diaReguaMensaisB)
-      : adicionarMesesComRegua(dataFin, 1, REGRA_DIAS_PADRAO.entradas);
-  mapaDatas.mensais_b = formatarDateParaBr(dataMensaisB);
+  const fimMensais =
+    qtdB > 0
+      ? adicionarMesesComRegua(dtMensaisBEfetiva, qtdB, REGRA_DIAS_PADRAO.mensais)
+      : dtMensaisBEfetiva;
 
-  /* Ancora mensal_pos sempre após o maior marco entre prazo de obra, séries mensais e anuais. */
   const prazoObraMeses = Math.max(
     Number(
       estadoFluxo.ultimoPayload?.prazo_obra_meses ??
-        estadoFluxo.ultimoResultado?.prazo_obra_meses ??
         document.getElementById("input-prazo-obra")?.value ??
-        document.querySelector('[name="prazo_obra_meses"]')?.value ??
         0
     ) || 0,
     0
   );
-  const qtdMensaisB = Math.max(
-    Number(
-      estadoFluxo.qtdManuaisPorEtapa.mensais_b ??
-        etapas.find((e) => e.chave === "mensais_b")?.qtdParcelas ??
-        0
-    ) || 0,
-    0
-  );
-  const dataFimMensaisA =
-    qtdMensaisA > 0
-      ? adicionarMesesComRegua(dataBaseMensaisA, qtdMensaisA, diaReguaMensaisB)
-      : dataFin;
-  const dataBaseMensaisB =
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.mensais_b) || dataMensaisB;
-  const dataFimMensaisB =
-    qtdMensaisB > 0
-      ? adicionarMesesComRegua(dataBaseMensaisB, qtdMensaisB, diaReguaMensaisB)
-      : dataFimMensaisA;
-  const dataFimObra =
+  const fimObra =
     prazoObraMeses > 0
-      ? adicionarMesesComRegua(dataBase, prazoObraMeses, REGRA_DIAS_PADRAO.mensaisPos)
-      : dataFin;
+      ? adicionarMesesComRegua(dataBase, prazoObraMeses, REGRA_DIAS_PADRAO.mensais)
+      : fimMensais;
 
-  const ultimaAnual = [
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.anual_1) || anual1,
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.anual_2) || anual2,
-    parseDataBrParaDate(estadoFluxo.datasManuaisPorEtapa.anual_3) || anual3,
-  ].reduce((maior, atual) => (atual.getTime() > maior.getTime() ? atual : maior), anual3);
-
-  const marcoPosChaves = [
-    dataFin,
-    dataFimObra,
-    dataFimMensaisA,
-    dataFimMensaisB,
-    ultimaAnual,
-  ].reduce((maior, atual) => (atual.getTime() > maior.getTime() ? atual : maior), dataFin);
-
-  mapaDatas.mensal_pos = formatarDateParaBr(
-    adicionarMesesComRegua(marcoPosChaves, 1, REGRA_DIAS_PADRAO.mensaisPos)
-  );
+  const marcoPos = fimObra.getTime() > fimMensais.getTime() ? fimObra : fimMensais;
+  mapaDatas.mensal_pos =
+    estadoFluxo.datasManuaisPorEtapa.mensal_pos ||
+    formatarDateParaBr(adicionarMesesComRegua(marcoPos, 1, REGRA_DIAS_PADRAO.mensais));
 
   return mapaDatas;
 }
 
-/* Calcula a data do financiamento preservando qualquer edição manual feita pelo usuário. */
 function calcularDataAutomaticaFinanciamento(etapasNormalizadas = []) {
   if (estadoFluxo.datasManuaisPorEtapa.financiamento) {
     return estadoFluxo.datasManuaisPorEtapa.financiamento;
@@ -711,7 +858,36 @@ function calcularDataAutomaticaFinanciamento(etapasNormalizadas = []) {
   return mapaDatas.financiamento || "";
 }
 
-/* Atualiza metadados, data e parcela do financiamento sem sobrescrever o total manual. */
+function atualizarDatasCascataNaTabela(tbody) {
+  if (!tbody) return;
+  const etapasAtuais = Array.from(tbody.querySelectorAll("tr")).map((row) => {
+    const chave = row.dataset.etapa || "";
+    const qtdParcelas = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value),
+      0
+    );
+    const valorParcela = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value),
+      0
+    );
+    const valorTotal = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value),
+      0
+    );
+    return { chave, qtdParcelas, valorParcela, valorTotal };
+  });
+
+  const mapaDatas = calcularDatasAutomaticasPorEtapa(etapasAtuais);
+  Object.entries(mapaDatas).forEach(([chave, dataBr]) => {
+    if (estadoFluxo.datasManuaisPorEtapa[chave]) return;
+    const inputData = tbody.querySelector(`input.input-data-fluxo[data-etapa="${chave}"]`);
+    if (inputData && document.activeElement !== inputData) {
+      inputData.value = dataBr;
+      inputData.classList.toggle("has-value", Boolean(dataBr));
+    }
+  });
+}
+
 function atualizarLinhaFinanciamentoAutomatica() {
   const tbody = document.getElementById("fluxo-linhas-corpo");
   if (!tbody) return;
@@ -748,19 +924,13 @@ function atualizarLinhaFinanciamentoAutomatica() {
 
   if (inputParcela && document.activeElement !== inputParcela) {
     inputParcela.value =
-      estimativa.parcelaEstimada > 0
-        ? formatarMoedaFluxo(estimativa.parcelaEstimada)
-        : "";
+      estimativa.parcelaEstimada > 0 ? formatarMoedaFluxo(estimativa.parcelaEstimada) : "";
     inputParcela.classList.toggle("has-value", estimativa.parcelaEstimada > 0);
   }
 
-  if (
-    inputTotal &&
-    document.activeElement !== inputTotal &&
-    !estadoFluxo.financiamentoEditadoPeloUsuario
-  ) {
-    inputTotal.value = "";
-    inputTotal.classList.remove("has-value");
+  if (inputTotal && document.activeElement !== inputTotal) {
+    inputTotal.value = valorEscolhido > 0 ? formatarMoedaFluxo(valorEscolhido) : "";
+    inputTotal.classList.toggle("has-value", valorEscolhido > 0);
   }
 
   const payloadRef = {
@@ -791,13 +961,20 @@ function sincronizarSimulacaoFinanciamento(dadosSimulacao = {}) {
     inputParcelaCad ? inputParcelaCad.value : 0
   );
 
+  const finCadastro = parseValorFluxo(
+    dadosSimulacao.financiamento_valor ??
+      document.getElementById("input-financiamento")?.value
+  );
+  if (finCadastro > 0 && !estadoFluxo.financiamentoEditadoPeloUsuario) {
+    estadoFluxo.financiamentoEscolhidoManual = finCadastro;
+  }
+
   estadoFluxo.financiamentoParcelaSimulada = parcela > 0 ? parcela : null;
 
   atualizarLinhaFinanciamentoAutomatica();
   recalcularRepasseLocalComTabela();
 }
 
-/* Consolida o total de cada etapa, multiplicando quantidade e parcela nas séries mensais. */
 function calcularTotalLinhaFluxo(chave, qtd, parcela, totalBackend = 0) {
   if (chave === "financiamento") {
     return totalBackend > 0 ? totalBackend : 0;
@@ -805,126 +982,135 @@ function calcularTotalLinhaFluxo(chave, qtd, parcela, totalBackend = 0) {
   if (ETAPAS_MENSAIS_MULTIPLICATIVAS.includes(chave)) {
     return qtd > 0 && parcela > 0 ? qtd * parcela : totalBackend;
   }
+  if (qtd > 0 && parcela > 0) {
+    return qtd * parcela;
+  }
   if (totalBackend > 0) return totalBackend;
   return parcela;
 }
 
-/* Calcula piso de parcela e limite de alçada em cascata para todas as etapas do fluxo. */
+function resolverMinimoAtoConfigurado(resultado = {}, payload = {}) {
+  const candidato = primeiroValorPositivo(
+    payload.ato_minimo,
+    payload.minimo_ato,
+    resultado.ato_minimo,
+    estadoFluxo.parametrosReferencia.atoMinimoFallback
+  );
+  return candidato > 0 ? candidato : PARAMETROS_REFERENCIA_FINANCIAMENTO.atoMinimoFallback;
+}
+
 function calcularCascataAlcadaFluxo(etapas, resultado = {}, payload = {}) {
+  const limitesPayload =
+    payload.limites_etapas && typeof payload.limites_etapas === "object"
+      ? payload.limites_etapas
+      : {};
+  const limitesResultado =
+    resultado.limites_etapas && typeof resultado.limites_etapas === "object"
+      ? resultado.limites_etapas
+      : resultado.alcadas && typeof resultado.alcadas === "object"
+      ? resultado.alcadas
+      : {};
+  const minimoAto = resolverMinimoAtoConfigurado(resultado, payload);
+
   const valorImovel = obterValorImovelReferencia(resultado, payload);
-  const valorFinanciamento =
+  const finEscolhido =
     estadoFluxo.financiamentoEscolhidoManual !== null
       ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
-      : Math.max(parseValorFluxo(payload.financiamento_valor), 0);
-  const rendaMensal = obterRendaReferenciaFluxo(resultado, payload);
-
-  const saldoConstrutora = Math.max(valorImovel - valorFinanciamento, 0);
-  const baseReferencia = saldoConstrutora > 0 ? saldoConstrutora : valorImovel;
-  const somaTotalEtapas = etapas.reduce((acc, etapa) => {
-    if (etapa.isFin) return acc;
-    return acc + Math.max(parseValorFluxo(etapa.valorTotal), 0);
-  }, 0);
-  const excedeBaseReferencia = baseReferencia > 0 && somaTotalEtapas > baseReferencia + 0.01;
-  const temBaseAtiva =
-    (valorImovel > 0 && baseReferencia > 0) ||
-    etapas.some((e) => !e.isFin && (e.qtdParcelas > 0 || e.valorParcela > 0 || e.valorTotal > 0));
-
-  if (!temBaseAtiva) {
-    return etapas.map((etapa) => ({
-      ...etapa,
-      ativo: false,
-      minParcela: 0,
-      limiteValor: 0,
-      violacao: false,
-    }));
-  }
-
-  const somaDemaisEtapas = etapas.reduce((acc, etapa) => {
-    if (etapa.isFin || etapa.chave === "ato") return acc;
-    return acc + Math.max(parseValorFluxo(etapa.valorTotal), 0);
-  }, 0);
-  const restanteParaAto = Math.max(baseReferencia - somaDemaisEtapas, 0);
+      : primeiroValorPositivo(
+          payload.financiamento_valor,
+          document.getElementById("input-financiamento")?.value
+        );
+  const comp = coletarCamposComplementaresFluxo();
+  const subs = coletarSubsidiosPayload();
+  const saldoConstrutora = Math.max(
+    valorImovel - finEscolhido - comp.fgts - subs.subsidio_total,
+    0
+  );
+  const prazoObra = Math.max(
+    Number(
+      payload.prazo_obra_meses ??
+        document.getElementById("input-prazo-obra")?.value ??
+        0
+    ) || 0,
+    1
+  );
+  const mediaMensalObra = saldoConstrutora > 0 ? saldoConstrutora / prazoObra : 0;
 
   return etapas.map((etapa) => {
     if (etapa.isFin) {
       return { ...etapa, ativo: false, minParcela: 0, limiteValor: 0, violacao: false };
     }
 
-    let minParcela = 0;
-    let limiteValor = 0;
     const qtd = Math.max(Number(etapa.qtdParcelas) || 0, 0);
     const parcelaAtual = Math.max(parseValorFluxo(etapa.valorParcela), 0);
     const totalAtual = Math.max(parseValorFluxo(etapa.valorTotal), 0);
-    const baseDiluida =
-      qtd > 0 ? Math.max(baseReferencia - totalAtual + parcelaAtual, 0) / qtd : baseReferencia;
+    const ativo =
+      etapa.chave === "ato"
+        ? saldoConstrutora > 0 || totalAtual > 0
+        : qtd > 0 || parcelaAtual > 0 || totalAtual > 0;
 
-    if (etapa.chave === "ato") {
-      minParcela = 1000;
-      limiteValor = restanteParaAto;
-    } else if (ETAPAS_ANUAIS_CHAVES.includes(etapa.chave)) {
-      const pisoAnual = rendaMensal > 0 ? rendaMensal * 0.28 : Math.min(baseDiluida * 0.5, 5000);
-      const tetoAnual = rendaMensal > 0 ? rendaMensal * 0.3 : baseReferencia;
-      minParcela = pisoAnual;
-      limiteValor = Math.min(tetoAnual, baseReferencia);
-    } else if (etapa.chave === "mensal_pos") {
-      /* Garante mínimo e máximo da mensal_pos mesmo sem qtd/renda preenchida ainda. */
-      const qtdEfetiva = qtd > 0 ? qtd : 1;
-      const parcelaFin = obterParcelaFinanciamentoCadastro(resultado, payload);
-      const margemMensalLivre =
-        rendaMensal > 0
-          ? Math.max(rendaMensal * 0.3 - parcelaFin, 0)
-          : baseReferencia > 0
-          ? baseReferencia
-          : 1000;
-      const maxTotalPos =
-        baseReferencia > 0
-          ? Math.min(Math.max(margemMensalLivre * qtdEfetiva, baseReferencia * 0.1), baseReferencia)
-          : Math.max(margemMensalLivre * qtdEfetiva, 1000);
-      const minTotalPos = Math.min(
-        Math.max(Math.min(margemMensalLivre * 0.2, 500) * qtdEfetiva, 100),
-        maxTotalPos
-      );
-      minParcela = Math.max(minTotalPos, 0);
-      limiteValor = Math.max(maxTotalPos, minParcela);
-    } else if (etapa.chave === "mensais_b") {
-      const tetoRenda = rendaMensal > 0 ? rendaMensal * 0.27 : baseReferencia;
-      const pisoRenda = rendaMensal > 0 ? rendaMensal * 0.25 : Math.max(baseDiluida * 0.5, 800);
-      minParcela = Math.min(pisoRenda, Math.max(baseDiluida * 0.5, 800));
-      limiteValor = Math.min(tetoRenda, baseReferencia);
-    } else if (
-      etapa.chave === "mensais_a" ||
-      ETAPAS_ENTRADA_PRAZO_CHAVES.includes(etapa.chave)
-    ) {
-      const tetoRenda = rendaMensal > 0 ? rendaMensal * 0.3 : baseReferencia;
-      const pisoRenda = rendaMensal > 0 ? rendaMensal * 0.28 : Math.max(baseDiluida * 0.5, 800);
-      minParcela = Math.min(pisoRenda, Math.max(baseDiluida * 0.5, 800));
-      limiteValor = Math.min(tetoRenda, baseReferencia);
+    if (!ativo) {
+      return { ...etapa, ativo: false, minParcela: 0, limiteValor: 0, violacao: false };
     }
 
-    const temRegraAtiva = minParcela > 0 || limiteValor > 0;
-    const violacaoParcela =
-      etapa.chave === "mensal_pos"
-        ? qtd > 0 &&
-          totalAtual > 0 &&
-          ((minParcela > 0 && totalAtual < minParcela - 0.01) ||
-            (limiteValor > 0 && totalAtual > limiteValor + 0.01))
-        : temRegraAtiva &&
-          parcelaAtual > 0 &&
-          ((etapa.chave !== "ato" && minParcela > 0 && parcelaAtual < minParcela) ||
-            (limiteValor > 0 && parcelaAtual > limiteValor));
-    const violacaoTotal =
-      excedeBaseReferencia &&
-      totalAtual > 0 &&
-      (etapa.chave === "ato"
-        ? totalAtual > restanteParaAto + 0.01
-        : totalAtual > baseReferencia + 0.01);
+    const cfg = limitesResultado[etapa.chave] || limitesPayload[etapa.chave] || {};
+    let minParcela = Math.max(
+      parseValorFluxo(cfg.minimo ?? cfg.min_parcela ?? etapa.minParcela),
+      0
+    );
+    let limiteValor = Math.max(
+      parseValorFluxo(cfg.maximo ?? cfg.limite_alcada ?? etapa.limiteValor),
+      0
+    );
+
+    if (etapa.chave === "ato") {
+      minParcela = minParcela > 0 ? minParcela : minimoAto;
+      if (limiteValor <= 0 && saldoConstrutora > 0) {
+        limiteValor = Math.max(saldoConstrutora * 0.5, minParcela);
+      }
+    } else if (etapa.chave.startsWith("entrada_")) {
+      if (minParcela <= 0 && saldoConstrutora > 0) minParcela = 200;
+      if (limiteValor <= 0 && saldoConstrutora > 0) {
+        limiteValor = Math.max(saldoConstrutora * 0.4, 200);
+      }
+    } else if (etapa.chave.startsWith("anual_")) {
+      if (minParcela <= 0 && mediaMensalObra > 0) {
+        minParcela = Math.round(mediaMensalObra * 1.5 * 100) / 100;
+      }
+      if (limiteValor <= 0 && saldoConstrutora > 0) {
+        limiteValor = Math.max(saldoConstrutora * 0.35, minParcela);
+      }
+    } else if (ETAPAS_MENSAIS_MULTIPLICATIVAS.includes(etapa.chave)) {
+      if (minParcela <= 0 && mediaMensalObra > 0) {
+        minParcela = Math.round(mediaMensalObra * 0.5 * 100) / 100;
+      }
+      if (limiteValor <= 0 && mediaMensalObra > 0) {
+        limiteValor = Math.round(Math.max(mediaMensalObra * 1.8, minParcela) * 100) / 100;
+      }
+    }
+
+    const refValor =
+      etapa.chave === "ato"
+        ? totalAtual > 0
+          ? totalAtual
+          : parcelaAtual
+        : parcelaAtual > 0
+        ? parcelaAtual
+        : totalAtual;
+
+    if (refValor <= 0) {
+      return { ...etapa, ativo: true, minParcela, limiteValor, violacao: false };
+    }
+
+    const violacaoMin = minParcela > 0 && refValor < minParcela - 0.01;
+    const violacaoMax = limiteValor > 0 && refValor > limiteValor + 0.01;
 
     return {
       ...etapa,
       ativo: true,
       minParcela,
       limiteValor,
-      violacao: Boolean(violacaoParcela || violacaoTotal),
+      violacao: Boolean(violacaoMin || violacaoMax),
     };
   });
 }
@@ -954,6 +1140,16 @@ function normalizarEtapasFluxo(resultado = {}) {
     estadoFluxo.ultimoPayload || {}
   );
 
+  const prazoObraAtual = Math.max(
+    Number(
+      estadoFluxo.ultimoPayload?.prazo_obra_meses ??
+        document.getElementById("input-prazo-obra")?.value ??
+        0
+    ) || 0,
+    0
+  );
+  const sugestaoQtd = sugerirQuantidadesPorPrazoObra(prazoObraAtual);
+
   const baseEtapas = ETAPAS_FLUXO_PADRAO.map((base) => {
     const raw = encontrarItemBackend(mapa, base);
     const isFin = base.chave === "financiamento";
@@ -963,25 +1159,21 @@ function normalizarEtapasFluxo(resultado = {}) {
       ? 1
       : qtdManual !== undefined
       ? qtdManual
-      : Number(raw.qtd_parcelas ?? raw.quantidade ?? 0) || 0;
+      : Number(raw.qtd_parcelas ?? raw.quantidade ?? 0) || sugestaoQtd[base.chave] || 0;
 
     const parcelaManual = estadoFluxo.parcelasManuaisPorEtapa[base.chave];
     const valorParcela = isFin
       ? estimativaFin.parcelaEstimada
       : parcelaManual !== undefined
       ? parcelaManual
-      : parseValorFluxo(raw.valor_parcela ?? raw.parcela);
+      : 0;
 
     const totalManual = estadoFluxo.totaisManuaisPorEtapa[base.chave];
-    const totalBackend = isFin
+    const valorTotal = isFin
       ? valorEscolhido
       : totalManual !== undefined
       ? totalManual
-      : parseValorFluxo(raw.valor_total ?? raw.total);
-
-    const valorTotal = isFin
-      ? valorEscolhido
-      : calcularTotalLinhaFluxo(base.chave, qtdParcelas, valorParcela, totalBackend);
+      : calcularTotalLinhaFluxo(base.chave, qtdParcelas, valorParcela, 0);
 
     return {
       chave: base.chave,
@@ -990,8 +1182,12 @@ function normalizarEtapasFluxo(resultado = {}) {
       inicioBrBackend: normalizarDataBr(raw.inicio_pagamento || raw.inicio || ""),
       valorParcela,
       valorTotal,
-      minParcela: 0,
-      limiteValor: 0,
+      minParcela: parseValorFluxo(
+        raw.valor_minimo_parcela ?? raw.min_parcela ?? raw.minimo
+      ),
+      limiteValor: parseValorFluxo(
+        raw.limite_alcada_valor ?? raw.limite_alcada ?? raw.maximo
+      ),
       violacao: false,
       ativo: false,
       isFin,
@@ -1026,6 +1222,9 @@ function normalizarEtapasFluxo(resultado = {}) {
     estadoFluxo.ultimoPayload || {}
   );
 }
+// ============================================================================
+// SEÇÃO 6: RECÁLCULO LOCAL, COMISSÕES, COMPARATIVOS E RENDERIZAÇÃO
+// ============================================================================
 
 function vincularAtualizacaoDataFinanciamento(tbody) {
   if (!tbody || tbody.dataset.finDataBound === "1") return;
@@ -1045,9 +1244,8 @@ function vincularAtualizacaoDataFinanciamento(tbody) {
       delete estadoFluxo.datasManuaisPorEtapa[etapa];
     }
 
-    if (etapa !== "financiamento") {
-      atualizarLinhaFinanciamentoAutomatica();
-    }
+    atualizarDatasCascataNaTabela(tbody);
+    agendarCalculoFluxoReativo();
   };
 
   tbody.addEventListener("input", disparar);
@@ -1061,8 +1259,14 @@ function calcularSomaFluxoTabelaAtual(tbody) {
     const chave = row.dataset.etapa || "";
     if (chave === "financiamento") return;
     const qtd = Math.max(parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value), 0);
-    const parcela = Math.max(parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value), 0);
-    const totalInput = Math.max(parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value), 0);
+    const parcela = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value),
+      0
+    );
+    const totalInput = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value),
+      0
+    );
     const totalCalculado = calcularTotalLinhaFluxo(chave, qtd, parcela, totalInput);
     soma += totalCalculado;
   });
@@ -1070,29 +1274,180 @@ function calcularSomaFluxoTabelaAtual(tbody) {
 }
 
 function recalcularRepasseLocalComTabela() {
-  const tbody = document.getElementById("fluxo-linhas-corpo");
-  if (!tbody) return;
-  const somaFluxo = calcularSomaFluxoTabelaAtual(tbody);
-  const repasseAtual = estadoFluxo.ultimoResultado?.repasse || {};
-  const bonus = parseValorFluxo(repasseAtual.valor_bonus);
+  if (estadoFluxo.sincronizandoCiclo) return;
+  estadoFluxo.sincronizandoCiclo = true;
+  try {
+    const tbody = document.getElementById("fluxo-linhas-corpo");
+    if (!tbody) return;
 
-  estadoFluxo.ultimoResultado = {
-    ...(estadoFluxo.ultimoResultado || {}),
-    repasse: {
-      ...repasseAtual,
-      valor_proposta_sem_bonus: somaFluxo,
-      valor_proposta_com_bonus: somaFluxo + bonus,
-    },
-  };
-  renderizarRepasseEComparativo(estadoFluxo.ultimoResultado);
+    const somaFluxoConstrutora = calcularSomaFluxoTabelaAtual(tbody);
+    const resultadoAtual = estadoFluxo.ultimoResultado || {};
+    const repasseAtual = resultadoAtual.repasse || {};
+    const comp = coletarCamposComplementaresFluxo();
+    const subsidios = coletarSubsidiosPayload();
+    const valorImovel = obterValorImovelReferencia(
+      resultadoAtual,
+      estadoFluxo.ultimoPayload || {}
+    );
+
+    const finAtivo =
+      estadoFluxo.financiamentoEscolhidoManual !== null
+        ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
+        : Math.max(parseValorFluxo(estadoFluxo.ultimoPayload?.financiamento_valor), 0);
+
+    const bonus = comp.parcela_bonus_cliente;
+    const valorPretendido =
+      valorImovel > 0
+        ? Math.max(valorImovel - finAtivo - comp.fgts - subsidios.subsidio_total, 0)
+        : 0;
+
+    const valorPropostaSemBonus = somaFluxoConstrutora;
+    const valorPropostaComBonus = somaFluxoConstrutora + bonus;
+    const diferencaPretendido =
+      valorPretendido > 0 ? valorPretendido - valorPropostaSemBonus : 0;
+
+    const semJurosTabela = valorImovel;
+    const semJurosProposta =
+      somaFluxoConstrutora > 0 || finAtivo > 0
+        ? somaFluxoConstrutora + finAtivo + comp.fgts + subsidios.subsidio_total
+        : 0;
+    const semJurosDiferenca =
+      semJurosTabela > 0 && semJurosProposta > 0 ? semJurosProposta - semJurosTabela : 0;
+    const semJurosVariacaoPct =
+      semJurosTabela > 0 && semJurosProposta > 0
+        ? (semJurosDiferenca / semJurosTabela) * 100
+        : 0;
+
+    const vpAtual = resultadoAtual.comparativo_vp || {};
+    const vpTabela = parseValorFluxo(vpAtual.vp_tabela) || semJurosTabela;
+    const vpProposta = parseValorFluxo(vpAtual.vp_proposta) || semJurosProposta;
+    const vpDiferenca = vpTabela > 0 && vpProposta > 0 ? vpProposta - vpTabela : 0;
+    const vpVariacaoPct = vpTabela > 0 && vpProposta > 0 ? (vpDiferenca / vpTabela) * 100 : 0;
+
+    const proSolutoExtra = comp.pro_soluto_pre_chaves + comp.pro_soluto_pos_chaves;
+    const baseComissoes =
+      semJurosProposta > 0 ? semJurosProposta + proSolutoExtra : obterBaseNegociadaReal();
+
+    const { taxas, premioCorretor } = coletarTaxasComissoes();
+    const participantes = {};
+    let totalComissoes = 0;
+
+    PAPEIS_COMISSAO_FLUXO.forEach((papel) => {
+      const pct = Math.max(parseValorFluxo(taxas[papel]), 0);
+      const valorComissao = baseComissoes > 0 ? baseComissoes * (pct / 100) : 0;
+      const premio =
+        papel === "corretor" && baseComissoes > 0 ? baseComissoes * (premioCorretor / 100) : 0;
+      totalComissoes += valorComissao;
+      participantes[papel] = {
+        percentual_comissao: pct,
+        valor_comissao: valorComissao,
+        premiacao_valor: premio,
+        total_receber: valorComissao + premio,
+      };
+    });
+
+    estadoFluxo.ultimoResultado = {
+      ...resultadoAtual,
+      valor_imovel: valorImovel,
+      valor_negociado: semJurosProposta || valorImovel,
+      fgts: comp.fgts,
+      subsidio: subsidios.subsidio_total,
+      tx_adm: comp.tx_adm,
+      iptu: comp.iptu,
+      condominio: comp.condominio,
+      manutencao: comp.manutencao,
+      comparativo_vp: {
+        ...vpAtual,
+        vp_tabela: vpTabela,
+        vp_proposta: vpProposta,
+        diferenca: vpDiferenca,
+        variacao_pct: vpVariacaoPct,
+      },
+      comparativo_sem_juros: {
+        tabela: semJurosTabela,
+        proposta: semJurosProposta,
+        diferenca: semJurosDiferenca,
+        variacao_pct: semJurosVariacaoPct,
+      },
+      repasse: {
+        ...repasseAtual,
+        valor_base_repasse: baseComissoes,
+        valor_pretendido: valorPretendido,
+        valor_proposta_sem_bonus: valorPropostaSemBonus,
+        valor_proposta_com_bonus: valorPropostaComBonus,
+        valor_bonus: bonus,
+        bonus_cliente_valor: bonus,
+        pro_soluto: comp.pro_soluto,
+        pro_soluto_pre_chaves: comp.pro_soluto_pre_chaves,
+        pro_soluto_pos_chaves: comp.pro_soluto_pos_chaves,
+        falta_pretendido: Math.max(diferencaPretendido, 0),
+        excede_pretendido: Math.max(-diferencaPretendido, 0),
+        fechado_pretendido: valorPretendido > 0 && Math.abs(diferencaPretendido) < 0.01,
+        participantes,
+        premiacao_corretor_pct: premioCorretor,
+        premiacao_corretor_valor: participantes.corretor?.premiacao_valor || 0,
+        total_comissoes: totalComissoes,
+      },
+    };
+    renderizarRepasseEComparativo(estadoFluxo.ultimoResultado);
+  } finally {
+    estadoFluxo.sincronizandoCiclo = false;
+  }
 }
 
-/* Recalcula totais e repasse em tempo real e reaplica a cascata de alçadas ao confirmar. */
 function vincularCalculoAutomaticoTabelaFluxo(tbody) {
   if (!tbody || tbody.dataset.calcTotalBound === "1") return;
   tbody.dataset.calcTotalBound = "1";
 
-  const atualizarLinha = (alvo, tipoEvento) => {
+  const reavaliarIconesAlcadaAgora = () => {
+    const baseAtual = estadoFluxo.ultimoResultado || {};
+    const etapasAtuais = Array.from(tbody.querySelectorAll("tr")).map((row) => {
+      const chave = row.dataset.etapa || "";
+      const q = Math.max(parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value), 0);
+      const p = Math.max(
+        parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value),
+        0
+      );
+      const t = Math.max(
+        parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value),
+        0
+      );
+      const dt = normalizarDataBr(row.querySelector("input.input-data-fluxo")?.value || "");
+      return { chave, qtd_parcelas: q, valor_parcela: p, valor_total: t, inicio_pagamento: dt };
+    });
+
+    const avaliadas = calcularCascataAlcadaFluxo(
+      normalizarEtapasFluxo({ ...baseAtual, fluxo_etapas: etapasAtuais }),
+      baseAtual,
+      estadoFluxo.ultimoPayload || {}
+    );
+
+    avaliadas.forEach((et) => {
+      const row = tbody.querySelector(`tr[data-etapa="${et.chave}"]`);
+      if (!row || et.isFin) return;
+      const inpMin = row.querySelector('input[data-campo="min_parcela"]');
+      const inpLim = row.querySelector('input[data-campo="limite_alcada"]');
+      const tdViol = row.querySelector("td.col-violacao");
+      const temValorDigitado = et.valorParcela > 0 || et.valorTotal > 0;
+
+      if (inpMin && document.activeElement !== inpMin) {
+        inpMin.value = et.ativo && et.minParcela > 0 ? formatarMoedaFluxo(et.minParcela) : "";
+        inpMin.classList.toggle("has-value", et.ativo && et.minParcela > 0);
+      }
+      if (inpLim && document.activeElement !== inpLim) {
+        inpLim.value = et.ativo && et.limiteValor > 0 ? formatarMoedaFluxo(et.limiteValor) : "";
+        inpLim.classList.toggle("has-value", et.ativo && et.limiteValor > 0);
+      }
+      if (tdViol) {
+        tdViol.innerHTML = "";
+        tdViol.appendChild(
+          criarSvgViolacao(et.violacao, et.ativo && temValorDigitado)
+        );
+      }
+    });
+  };
+
+  const atualizarLinha = (alvo, dispararBackend = false) => {
     if (!(alvo instanceof HTMLInputElement)) return;
     const campo = alvo.dataset.campo;
     const etapa = alvo.dataset.etapa;
@@ -1105,10 +1460,9 @@ function vincularCalculoAutomaticoTabelaFluxo(tbody) {
           texto === "" ? null : Math.max(parseValorFluxo(texto), 0);
         estadoFluxo.financiamentoEditadoPeloUsuario = texto !== "";
         atualizarLinhaFinanciamentoAutomatica();
+        reavaliarIconesAlcadaAgora();
         recalcularRepasseLocalComTabela();
-        if (tipoEvento === "change") {
-          renderizarTabelaFluxo(estadoFluxo.ultimoResultado || {});
-        }
+        if (dispararBackend) agendarCalculoFluxoReativo();
       }
       return;
     }
@@ -1129,6 +1483,303 @@ function vincularCalculoAutomaticoTabelaFluxo(tbody) {
       } else {
         estadoFluxo.qtdManuaisPorEtapa[etapa] = Math.max(parseInt(limpo, 10) || 0, 0);
       }
+      atualizarDatasCascataNaTabela(tbody);
+    } else if (campo === "parcela") {
+      const valParcela = Math.max(parseValorFluxo(alvo.value), 0);
+      if (alvo.value.trim() === "") {
+        delete estadoFluxo.parcelasManuaisPorEtapa[etapa];
+      } else {
+        estadoFluxo.parcelasManuaisPorEtapa[etapa] = valParcela;
+      }
+      delete estadoFluxo.totaisManuaisPorEtapa[etapa];
+   // ============================================================================
+// SEÇÃO 6: RECÁLCULO LOCAL, COMISSÕES, COMPARATIVOS E RENDERIZAÇÃO
+// ============================================================================
+
+function renderizarIconeStatusAlcada(violacao, exibir = true) {
+  const wrap = document.createElement("span");
+  wrap.className = "icone-violacao-alcada";
+  wrap.style.display = "inline-flex";
+  wrap.style.alignItems = "center";
+  wrap.style.justifyContent = "center";
+  if (!exibir) return wrap;
+
+  if (violacao) {
+    wrap.title = "Fora do limite de alçada (mínimo ou máximo)";
+    wrap.innerHTML = `
+      <svg class="svg-violacao-erro" width="20" height="20" viewBox="0 0 24 24" aria-label="Violação de alçada">
+        <circle cx="12" cy="12" r="10" fill="#ef4444"/>
+        <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`;
+  } else {
+    wrap.title = "Dentro do limite de alçada";
+    wrap.innerHTML = `
+      <svg class="svg-violacao-ok" width="20" height="20" viewBox="0 0 24 24" aria-label="Dentro da alçada">
+        <circle cx="12" cy="12" r="10" fill="#22c55e"/>
+        <polyline points="7.5 12.5 10.5 15.5 16.5 9" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+  }
+  return wrap;
+}
+
+function vincularAtualizacaoDataFinanciamento(tbody) {
+  if (!tbody || tbody.dataset.finDataBound === "1") return;
+  tbody.dataset.finDataBound = "1";
+
+  const disparar = (ev) => {
+    const alvo = ev.target;
+    if (!(alvo instanceof HTMLInputElement)) return;
+    if (!alvo.classList.contains("input-data-fluxo")) return;
+    const etapa = alvo.dataset.etapa || "";
+    if (!etapa) return;
+
+    const br = normalizarDataBr(alvo.value);
+    if (parseDataBrParaDate(br)) {
+      estadoFluxo.datasManuaisPorEtapa[etapa] = br;
+    } else if (!br) {
+      delete estadoFluxo.datasManuaisPorEtapa[etapa];
+    }
+
+    atualizarDatasCascataNaTabela(tbody);
+    agendarCalculoFluxoReativo();
+  };
+
+  tbody.addEventListener("input", disparar);
+  tbody.addEventListener("change", disparar);
+}
+
+function calcularSomaFluxoTabelaAtual(tbody) {
+  if (!tbody) return 0;
+  let soma = 0;
+  tbody.querySelectorAll("tr").forEach((row) => {
+    const chave = row.dataset.etapa || "";
+    if (chave === "financiamento") return;
+    const qtd = Math.max(parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value), 0);
+    const parcela = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value),
+      0
+    );
+    const totalInput = Math.max(
+      parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value),
+      0
+    );
+    const totalCalculado = calcularTotalLinhaFluxo(chave, qtd, parcela, totalInput);
+    soma += totalCalculado;
+  });
+  return soma;
+}
+
+function recalcularRepasseLocalComTabela() {
+  if (estadoFluxo.sincronizandoCiclo) return;
+  estadoFluxo.sincronizandoCiclo = true;
+  try {
+    const tbody = document.getElementById("fluxo-linhas-corpo");
+    if (!tbody) return;
+
+    const somaFluxoConstrutora = calcularSomaFluxoTabelaAtual(tbody);
+    const resultadoAtual = estadoFluxo.ultimoResultado || {};
+    const repasseAtual = resultadoAtual.repasse || {};
+    const comp = coletarCamposComplementaresFluxo();
+    const subsidios = coletarSubsidiosPayload();
+    const valorImovel = obterValorImovelReferencia(
+      resultadoAtual,
+      estadoFluxo.ultimoPayload || {}
+    );
+
+    const finAtivo =
+      estadoFluxo.financiamentoEscolhidoManual !== null
+        ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
+        : Math.max(parseValorFluxo(estadoFluxo.ultimoPayload?.financiamento_valor), 0);
+
+    const bonus = comp.parcela_bonus_cliente;
+    const valorPretendido =
+      valorImovel > 0
+        ? Math.max(valorImovel - finAtivo - comp.fgts - subsidios.subsidio_total, 0)
+        : 0;
+
+    const valorPropostaSemBonus = somaFluxoConstrutora;
+    const valorPropostaComBonus = somaFluxoConstrutora + bonus;
+    const diferencaPretendido =
+      valorPretendido > 0 ? valorPretendido - valorPropostaSemBonus : 0;
+
+    const semJurosTabela = valorImovel;
+    const semJurosProposta =
+      somaFluxoConstrutora > 0 || finAtivo > 0
+        ? somaFluxoConstrutora + finAtivo + comp.fgts + subsidios.subsidio_total
+        : 0;
+    const semJurosDiferenca =
+      semJurosTabela > 0 && semJurosProposta > 0 ? semJurosProposta - semJurosTabela : 0;
+    const semJurosVariacaoPct =
+      semJurosTabela > 0 && semJurosProposta > 0
+        ? (semJurosDiferenca / semJurosTabela) * 100
+        : 0;
+
+    const vpAtual = resultadoAtual.comparativo_vp || {};
+    const vpTabela = parseValorFluxo(vpAtual.vp_tabela) || semJurosTabela;
+    const vpProposta = parseValorFluxo(vpAtual.vp_proposta) || semJurosProposta;
+    const vpDiferenca = vpTabela > 0 && vpProposta > 0 ? vpProposta - vpTabela : 0;
+    const vpVariacaoPct = vpTabela > 0 && vpProposta > 0 ? (vpDiferenca / vpTabela) * 100 : 0;
+
+    const proSolutoExtra = comp.pro_soluto_pre_chaves + comp.pro_soluto_pos_chaves;
+    const baseComissoes =
+      semJurosProposta > 0 ? semJurosProposta + proSolutoExtra : obterBaseNegociadaReal();
+
+    const { taxas, premioCorretor } = coletarTaxasComissoes();
+    const participantes = {};
+    let totalComissoes = 0;
+
+    PAPEIS_COMISSAO_FLUXO.forEach((papel) => {
+      const pct = Math.max(parseValorFluxo(taxas[papel]), 0);
+      const valorComissao = baseComissoes > 0 ? baseComissoes * (pct / 100) : 0;
+      const premio =
+        papel === "corretor" && baseComissoes > 0 ? baseComissoes * (premioCorretor / 100) : 0;
+      totalComissoes += valorComissao;
+      participantes[papel] = {
+        percentual_comissao: pct,
+        valor_comissao: valorComissao,
+        premiacao_valor: premio,
+        total_receber: valorComissao + premio,
+      };
+    });
+
+    estadoFluxo.ultimoResultado = {
+      ...resultadoAtual,
+      valor_imovel: valorImovel,
+      valor_negociado: semJurosProposta || valorImovel,
+      fgts: comp.fgts,
+      subsidio: subsidios.subsidio_total,
+      tx_adm: comp.tx_adm,
+      iptu: comp.iptu,
+      condominio: comp.condominio,
+      manutencao: comp.manutencao,
+      comparativo_vp: {
+        ...vpAtual,
+        vp_tabela: vpTabela,
+        vp_proposta: vpProposta,
+        diferenca: vpDiferenca,
+        variacao_pct: vpVariacaoPct,
+      },
+      comparativo_sem_juros: {
+        tabela: semJurosTabela,
+        proposta: semJurosProposta,
+        diferenca: semJurosDiferenca,
+        variacao_pct: semJurosVariacaoPct,
+      },
+      repasse: {
+        ...repasseAtual,
+        valor_base_repasse: baseComissoes,
+        valor_pretendido: valorPretendido,
+        valor_proposta_sem_bonus: valorPropostaSemBonus,
+        valor_proposta_com_bonus: valorPropostaComBonus,
+        valor_bonus: bonus,
+        bonus_cliente_valor: bonus,
+        pro_soluto: comp.pro_soluto,
+        pro_soluto_pre_chaves: comp.pro_soluto_pre_chaves,
+        pro_soluto_pos_chaves: comp.pro_soluto_pos_chaves,
+        falta_pretendido: Math.max(diferencaPretendido, 0),
+        excede_pretendido: Math.max(-diferencaPretendido, 0),
+        fechado_pretendido: valorPretendido > 0 && Math.abs(diferencaPretendido) < 0.01,
+        participantes,
+        premiacao_corretor_pct: premioCorretor,
+        premiacao_corretor_valor: participantes.corretor?.premiacao_valor || 0,
+        total_comissoes: totalComissoes,
+      },
+    };
+    renderizarRepasseEComparativo(estadoFluxo.ultimoResultado);
+  } finally {
+    estadoFluxo.sincronizandoCiclo = false;
+  }
+}
+
+function vincularCalculoAutomaticoTabelaFluxo(tbody) {
+  if (!tbody || tbody.dataset.calcTotalBound === "1") return;
+  tbody.dataset.calcTotalBound = "1";
+
+  const reavaliarIconesAlcadaAgora = () => {
+    const baseAtual = estadoFluxo.ultimoResultado || {};
+    const etapasAtuais = Array.from(tbody.querySelectorAll("tr")).map((row) => {
+      const chave = row.dataset.etapa || "";
+      const q = Math.max(parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value), 0);
+      const p = Math.max(
+        parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value),
+        0
+      );
+      const t = Math.max(
+        parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value),
+        0
+      );
+      const dt = normalizarDataBr(row.querySelector("input.input-data-fluxo")?.value || "");
+      return { chave, qtd_parcelas: q, valor_parcela: p, valor_total: t, inicio_pagamento: dt };
+    });
+
+    const avaliadas = calcularCascataAlcadaFluxo(
+      normalizarEtapasFluxo({ ...baseAtual, fluxo_etapas: etapasAtuais }),
+      baseAtual,
+      estadoFluxo.ultimoPayload || {}
+    );
+
+    avaliadas.forEach((et) => {
+      const row = tbody.querySelector(`tr[data-etapa="${et.chave}"]`);
+      if (!row || et.isFin) return;
+      const inpMin = row.querySelector('input[data-campo="min_parcela"]');
+      const inpLim = row.querySelector('input[data-campo="limite_alcada"]');
+      const tdViol = row.querySelector("td.col-violacao");
+      const temValorDigitado = et.valorParcela > 0 || et.valorTotal > 0;
+
+      if (inpMin && document.activeElement !== inpMin) {
+        inpMin.value = et.ativo && et.minParcela > 0 ? formatarMoedaFluxo(et.minParcela) : "";
+        inpMin.classList.toggle("has-value", et.ativo && et.minParcela > 0);
+      }
+      if (inpLim && document.activeElement !== inpLim) {
+        inpLim.value = et.ativo && et.limiteValor > 0 ? formatarMoedaFluxo(et.limiteValor) : "";
+        inpLim.classList.toggle("has-value", et.ativo && et.limiteValor > 0);
+      }
+      if (tdViol) {
+        tdViol.innerHTML = "";
+        tdViol.appendChild(
+          renderizarIconeStatusAlcada(et.violacao, et.ativo && temValorDigitado)
+        );
+      }
+    });
+  };
+
+  const atualizarLinha = (alvo, dispararBackend = false) => {
+    if (!(alvo instanceof HTMLInputElement)) return;
+    const campo = alvo.dataset.campo;
+    const etapa = alvo.dataset.etapa;
+    if (!etapa) return;
+
+    if (etapa === "financiamento") {
+      if (campo === "total") {
+        const texto = alvo.value.trim();
+        estadoFluxo.financiamentoEscolhidoManual =
+          texto === "" ? null : Math.max(parseValorFluxo(texto), 0);
+        estadoFluxo.financiamentoEditadoPeloUsuario = texto !== "";
+        atualizarLinhaFinanciamentoAutomatica();
+        reavaliarIconesAlcadaAgora();
+        recalcularRepasseLocalComTabela();
+        if (dispararBackend) agendarCalculoFluxoReativo();
+      }
+      return;
+    }
+
+    if (campo !== "qtd" && campo !== "parcela" && campo !== "total") return;
+    const tr = alvo.closest("tr");
+    if (!tr) return;
+
+    const inputQtd = tr.querySelector('input[data-campo="qtd"]');
+    const inputParcela = tr.querySelector('input[data-campo="parcela"]');
+    const inputTotal = tr.querySelector('input[data-campo="total"]');
+    if (!inputQtd || !inputParcela || !inputTotal) return;
+
+    if (campo === "qtd") {
+      const limpo = alvo.value.replace(/\D/g, "");
+      if (limpo === "") {
+        delete estadoFluxo.qtdManuaisPorEtapa[etapa];
+      } else {
+        estadoFluxo.qtdManuaisPorEtapa[etapa] = Math.max(parseInt(limpo, 10) || 0, 0);
+      }
+      atualizarDatasCascataNaTabela(tbody);
     } else if (campo === "parcela") {
       const valParcela = Math.max(parseValorFluxo(alvo.value), 0);
       if (alvo.value.trim() === "") {
@@ -1149,31 +1800,33 @@ function vincularCalculoAutomaticoTabelaFluxo(tbody) {
     const qtd = Math.max(parseValorFluxo(inputQtd.value), 0);
     const parcela = Math.max(parseValorFluxo(inputParcela.value), 0);
     const totalAtual = Math.max(parseValorFluxo(inputTotal.value), 0);
-    const total = calcularTotalLinhaFluxo(etapa, qtd, parcela, campo === "total" ? totalAtual : 0);
+    const total =
+      campo === "total"
+        ? totalAtual
+        : qtd > 0 && parcela > 0
+        ? qtd * parcela
+        : etapa === "ato" && parcela > 0
+        ? parcela
+        : 0;
 
     if (campo !== "total" && document.activeElement !== inputTotal) {
       inputTotal.value = total > 0 ? formatarMoedaFluxo(total) : "";
       inputTotal.classList.toggle("has-value", total > 0);
     }
 
-    recalcularRepasseLocalComTabela();
+    if (etapa.startsWith("entrada_")) {
+      atualizarDatasCascataNaTabela(tbody);
+    }
 
-    if (tipoEvento === "change" || (etapa === "mensais_a" && campo === "qtd")) {
-      const baseAtual = estadoFluxo.ultimoResultado || {};
-      const etapasAtuais = Array.from(tbody.querySelectorAll("tr")).map((row) => {
-        const chave = row.dataset.etapa || "";
-        const q = Math.max(parseValorFluxo(row.querySelector('input[data-campo="qtd"]')?.value), 0);
-        const p = Math.max(parseValorFluxo(row.querySelector('input[data-campo="parcela"]')?.value), 0);
-        const t = Math.max(parseValorFluxo(row.querySelector('input[data-campo="total"]')?.value), 0);
-        const dt = normalizarDataBr(row.querySelector("input.input-data-fluxo")?.value || "");
-        return { chave, qtd_parcelas: q, valor_parcela: p, valor_total: t, inicio_pagamento: dt };
-      });
-      renderizarTabelaFluxo({ ...baseAtual, fluxo_etapas: etapasAtuais });
+    reavaliarIconesAlcadaAgora();
+    recalcularRepasseLocalComTabela();
+    if (dispararBackend) {
+      agendarCalculoFluxoReativo();
     }
   };
 
-  tbody.addEventListener("input", (ev) => atualizarLinha(ev.target, "input"));
-  tbody.addEventListener("change", (ev) => atualizarLinha(ev.target, "change"));
+  tbody.addEventListener("input", (ev) => atualizarLinha(ev.target, false));
+  tbody.addEventListener("change", (ev) => atualizarLinha(ev.target, true));
 }
 
 function renderizarTabelaFluxo(resultado = {}) {
@@ -1230,7 +1883,7 @@ function renderizarTabelaFluxo(resultado = {}) {
         etapa.valorParcela,
         [],
         { campo: "parcela", etapa: etapa.chave },
-        { somenteLeitura: etapa.isFin, zeradoInicial: etapa.isFin }
+        { somenteLeitura: etapa.isFin, zeradoInicial: true }
       )
     );
 
@@ -1241,7 +1894,7 @@ function renderizarTabelaFluxo(resultado = {}) {
         etapa.valorTotal,
         [],
         { campo: "total", etapa: etapa.chave },
-        { zeradoInicial: etapa.isFin }
+        { zeradoInicial: true }
       )
     );
 
@@ -1263,7 +1916,7 @@ function renderizarTabelaFluxo(resultado = {}) {
           etapa.minParcela,
           [],
           { campo: "min_parcela", etapa: etapa.chave },
-          { zeradoInicial: !etapa.ativo }
+          { zeradoInicial: !etapa.ativo, somenteLeitura: true }
         )
       );
     }
@@ -1276,14 +1929,17 @@ function renderizarTabelaFluxo(resultado = {}) {
           etapa.limiteValor,
           ["input-limite-fluxo"],
           { campo: "limite_alcada", etapa: etapa.chave },
-          { zeradoInicial: !etapa.ativo }
+          { zeradoInicial: !etapa.ativo, somenteLeitura: true }
         )
       );
     }
 
     const tdViolacao = document.createElement("td");
     tdViolacao.className = "col-violacao";
-    tdViolacao.appendChild(criarSvgViolacao(etapa.violacao));
+    const temValorDigitado = etapa.valorParcela > 0 || etapa.valorTotal > 0;
+    tdViolacao.appendChild(
+      renderizarIconeStatusAlcada(etapa.violacao, !etapa.isFin && etapa.ativo && temValorDigitado)
+    );
 
     tr.append(
       tdEtapa,
@@ -1324,25 +1980,22 @@ function sincronizarEspacoAlertaRepasse(texto = "", estadoClasse = "is-neutro", 
 
 function obterValorPretendidoNegociado(resultado = {}) {
   const repasse = resultado.repasse || {};
+  const valorBackend = parseValorFluxo(
+    repasse.valor_pretendido ?? resultado.valor_pretendido
+  );
+  if (valorBackend > 0) return valorBackend;
+
   const valorImovel = obterValorImovelReferencia(resultado, estadoFluxo.ultimoPayload || {});
   const valorFinanciamento =
     estadoFluxo.financiamentoEscolhidoManual !== null
       ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
       : Math.max(parseValorFluxo(estadoFluxo.ultimoPayload?.financiamento_valor), 0);
 
-  if (valorImovel > 0 && valorFinanciamento > 0) {
+  if (valorImovel > 0) {
     return Math.max(valorImovel - valorFinanciamento, 0);
   }
 
-  const valorBackend = parseValorFluxo(
-    repasse.valor_pretendido ?? resultado.valor_pretendido
-  );
-  if (valorBackend > 0) return valorBackend;
-
-  const valorPayload = parseValorFluxo(estadoFluxo.ultimoPayload?.valor_negociado);
-  if (valorPayload > 0) return valorPayload;
-
-  return valorImovel;
+  return 0;
 }
 
 function montarTextoAlertaValorPretendido(resultado = {}) {
@@ -1350,37 +2003,32 @@ function montarTextoAlertaValorPretendido(resultado = {}) {
   const valorPretendido = obterValorPretendidoNegociado(resultado);
   const valorPropostaSemBonus = parseValorFluxo(repasse.valor_proposta_sem_bonus);
 
-  if (valorPretendido <= 0) return { texto: "", classe: "is-neutro" };
-  if (valorPropostaSemBonus <= 0) {
-    return {
-      texto: `Valor Pretendido: ${formatarMoedaFluxo(valorPretendido)}`,
-      classe: "is-neutro",
-    };
+  if (valorPretendido <= 0 || valorPropostaSemBonus <= 0) {
+    return { texto: "", classe: "is-neutro" };
   }
 
   const diferenca = valorPretendido - valorPropostaSemBonus;
-  if (diferenca > 0) {
-    const pctFaltante = (diferenca / valorPretendido) * 100;
+  if (diferenca > 0.009) {
     return {
-      texto: `Falta ${formatarMoedaFluxo(diferenca)} (${formatarPercentualFluxo(pctFaltante)}) no Valor da Proposta p/ o Valor Pretendido.`,
+      texto: `Falta ${formatarMoedaFluxo(diferenca)} no Valor da Proposta p/ o Valor Pretendido.`,
       classe: "is-negativo",
     };
   }
-  if (diferenca < 0) {
+  if (diferenca < -0.009) {
     const excesso = Math.abs(diferenca);
-    const pctExcesso = (excesso / valorPretendido) * 100;
     return {
-      texto: `Excede ${formatarMoedaFluxo(excesso)} (${formatarPercentualFluxo(pctExcesso)}) no Valor da Proposta em relação ao Valor Pretendido.`,
+      texto: `Excedeu ${formatarMoedaFluxo(excesso)} no Valor da Proposta p/ o Valor Pretendido.`,
       classe: "is-positivo",
     };
   }
-  return {
-    texto: `Valor Pretendido: ${formatarMoedaFluxo(valorPretendido)}`,
-    classe: "is-neutro",
-  };
+  return { texto: "", classe: "is-neutro" };
 }
 
 function fecharFluxoELimparPretendido() {
+  if (estadoFluxo.debounceCalculoTimer) {
+    clearTimeout(estadoFluxo.debounceCalculoTimer);
+    estadoFluxo.debounceCalculoTimer = null;
+  }
   estadoFluxo.ultimoResultado = null;
   estadoFluxo.ultimoPayload = null;
   estadoFluxo.ultimaAssinaturaEnvio = "";
@@ -1403,22 +2051,14 @@ function fecharFluxoELimparPretendido() {
   sincronizarEspacoAlertaRepasse("", "is-neutro", true);
 }
 
-/* Consolida a taxa exibida no badge de perda a partir de VPL, Sem Juros ou base negociada. */
 function resolverTaxaPerdaSincronizada(resultado = {}) {
   const repasse = resultado.repasse || {};
   const vp = resultado.comparativo_vp || {};
   const semJuros = resultado.comparativo_sem_juros || {};
 
-  const base = obterValorPretendidoNegociado(resultado);
-  const proposta = parseValorFluxo(
-    repasse.valor_proposta_sem_bonus ?? repasse.valor_proposta_com_bonus
-  );
-  const variacaoRealProposta =
-    base > 0 && proposta > 0 ? ((proposta - base) / base) * 100 : 0;
-
   if (vp.variacao_pct !== undefined && vp.variacao_pct !== null && vp.variacao_pct !== "") {
     const taxaVp = Number(vp.variacao_pct) || 0;
-    if (taxaVp !== 0 || variacaoRealProposta === 0) return taxaVp;
+    if (taxaVp !== 0) return taxaVp;
   }
   if (
     semJuros.variacao_pct !== undefined &&
@@ -1426,10 +2066,14 @@ function resolverTaxaPerdaSincronizada(resultado = {}) {
     semJuros.variacao_pct !== ""
   ) {
     const taxaSemJuros = Number(semJuros.variacao_pct) || 0;
-    if (taxaSemJuros !== 0 || variacaoRealProposta === 0) return taxaSemJuros;
+    if (taxaSemJuros !== 0) return taxaSemJuros;
   }
 
-  return variacaoRealProposta;
+  const base = obterValorPretendidoNegociado(resultado);
+  const proposta = parseValorFluxo(
+    repasse.valor_proposta_sem_bonus ?? repasse.valor_proposta_com_bonus
+  );
+  return base > 0 && proposta > 0 ? ((proposta - base) / base) * 100 : 0;
 }
 
 function renderizarRepasseEComparativo(resultado = {}) {
@@ -1457,7 +2101,10 @@ function renderizarRepasseEComparativo(resultado = {}) {
   setTextoFluxo("sem-juros-tabela", formatarMoedaFluxo(semJuros.tabela));
   setTextoFluxo("sem-juros-proposta", formatarMoedaFluxo(semJuros.proposta));
   setTextoFluxo("sem-juros-diferenca", formatarMoedaFluxo(semJuros.diferenca));
-  setTextoFluxo("sem-juros-variacao", formatarPercentualFluxo(semJuros.variacao_pct, 2, { comSinal: true }));
+  setTextoFluxo(
+    "sem-juros-variacao",
+    formatarPercentualFluxo(semJuros.variacao_pct, 2, { comSinal: true })
+  );
 
   aplicarClasseSemanticaRepasse(document.getElementById("sem-juros-diferenca"), semJuros.diferenca);
   aplicarClasseSemanticaRepasse(document.getElementById("sem-juros-variacao"), semJuros.variacao_pct);
@@ -1465,18 +2112,32 @@ function renderizarRepasseEComparativo(resultado = {}) {
   const badgeVp = document.getElementById("badge-variacao-vp");
   if (badgeVp) {
     const taxaSincronizada = resolverTaxaPerdaSincronizada(resultado);
-    badgeVp.textContent = `Perda: ${formatarPercentualFluxo(taxaSincronizada, 2, { comSinal: true })}`;
     badgeVp.className = "badge-alerta";
-    if (taxaSincronizada < 0) badgeVp.classList.add("is-alerta");
-    else if (taxaSincronizada > 0) badgeVp.classList.add("is-positivo");
-    else badgeVp.classList.add("is-neutro");
+    if (taxaSincronizada <= -10) {
+      badgeVp.textContent = "Perda acima de 10%";
+      badgeVp.classList.add("is-alerta");
+    } else if (taxaSincronizada < 0) {
+      badgeVp.textContent = `Perda de ${formatarPercentualFluxo(Math.abs(taxaSincronizada), 1)}`;
+      badgeVp.classList.add("is-alerta");
+    } else if (taxaSincronizada > 0) {
+      badgeVp.textContent = `Ganho de ${formatarPercentualFluxo(taxaSincronizada, 1)}`;
+      badgeVp.classList.add("is-positivo");
+    } else {
+      badgeVp.textContent = "Sem variação (0%)";
+      badgeVp.classList.add("is-neutro");
+    }
   }
 
   const participantes = repasse.participantes || {};
   PAPEIS_COMISSAO_FLUXO.forEach((papel) => {
     const dadosPapel = participantes[papel] || {};
-    setValorComissaoFluxo(papel, formatarMoedaFluxo(dadosPapel.valor_comissao));
-    setTextoFluxo(`com-tot-${papel}`, formatarMoedaFluxo(dadosPapel.total_receber));
+    const valorComissao = parseValorFluxo(dadosPapel.valor_comissao);
+    const valorPremio = papel === "corretor" ? parseValorFluxo(dadosPapel.premiacao_valor) : 0;
+    const totalReceber = valorComissao + valorPremio;
+
+    setValorComissaoFluxo(papel, formatarMoedaFluxo(valorComissao));
+    setPremiacaoComissaoFluxo(papel, formatarMoedaFluxo(valorPremio));
+    setTextoFluxo(`com-tot-${papel}`, formatarMoedaFluxo(totalReceber));
   });
 }
 
@@ -1493,6 +2154,19 @@ function coletarTaxasComissoes() {
 }
 
 function obterBaseNegociadaReal() {
+  const somaTabela = calcularSomaFluxoTabelaAtual(
+    document.getElementById("fluxo-linhas-corpo")
+  );
+  const finAtivo =
+    estadoFluxo.financiamentoEscolhidoManual !== null
+      ? Math.max(parseValorFluxo(estadoFluxo.financiamentoEscolhidoManual), 0)
+      : Math.max(parseValorFluxo(estadoFluxo.ultimoPayload?.financiamento_valor), 0);
+  const subsidios = coletarSubsidiosPayload();
+  const comp = coletarCamposComplementaresFluxo();
+  const baseComFluxo =
+    somaTabela + finAtivo + comp.fgts + subsidios.subsidio_total + comp.pro_soluto;
+  if (baseComFluxo > 0) return baseComFluxo;
+
   const valorResultado = parseValorFluxo(
     estadoFluxo.ultimoResultado?.valor_negociado ??
       estadoFluxo.ultimoResultado?.repasse?.valor_base_repasse
@@ -1505,48 +2179,14 @@ function obterBaseNegociadaReal() {
   return parseValorFluxo(document.getElementById("input-valor-imovel")?.value);
 }
 
-/* Recalcula comissões e premiação do corretor sobre a base negociada ativa. */
 function recalcularComissoesEmTempoReal() {
-  const baseReal = obterBaseNegociadaReal();
-  const { taxas, premioCorretor } = coletarTaxasComissoes();
-
-  const participantes = {};
-  let totalComissoes = 0;
-
-  PAPEIS_COMISSAO_FLUXO.forEach((papel) => {
-    const pct = Math.max(parseValorFluxo(taxas[papel]), 0);
-    const valorComissao = baseReal > 0 ? baseReal * (pct / 100) : 0;
-    const premio = papel === "corretor" && baseReal > 0 ? baseReal * (premioCorretor / 100) : 0;
-    const totalReceber = valorComissao + premio;
-
-    totalComissoes += valorComissao;
-    participantes[papel] = {
-      percentual_comissao: pct,
-      valor_comissao: valorComissao,
-      premiacao_valor: premio,
-      total_receber: totalReceber,
-    };
-
-    setValorComissaoFluxo(papel, formatarMoedaFluxo(valorComissao));
-    setTextoFluxo(`com-tot-${papel}`, formatarMoedaFluxo(totalReceber));
-  });
-
-  if (estadoFluxo.ultimoResultado) {
-    estadoFluxo.ultimoResultado = {
-      ...estadoFluxo.ultimoResultado,
-      repasse: {
-        ...(estadoFluxo.ultimoResultado.repasse || {}),
-        valor_base_repasse: baseReal,
-        participantes,
-        premiacao_corretor_pct: premioCorretor,
-        premiacao_corretor_valor: participantes.corretor?.premiacao_valor || 0,
-        total_comissoes: totalComissoes,
-      },
-    };
-  }
+  recalcularRepasseLocalComTabela();
 }
 
-/* Serializa as linhas atuais da tabela para envio ao backend preservando overrides. */
+// ============================================================================
+// SEÇÃO 7: PAYLOAD HTTP, INTEGRAÇÃO /api/calcular-fluxo E EVENTOS
+// ============================================================================
+
 function coletarFluxoEtapasPayload() {
   const tbody = document.getElementById("fluxo-linhas-corpo");
   if (!tbody) return [];
@@ -1577,6 +2217,8 @@ function coletarFluxoEtapasPayload() {
     );
     return {
       chave,
+      data_manual: Boolean(estadoFluxo.datasManuaisPorEtapa[chave]),
+      qtd_manual: estadoFluxo.qtdManuaisPorEtapa[chave] !== undefined,
       qtd_parcelas: qtd,
       inicio_pagamento: dataBrParaIso(inicioBr) || inicioBr,
       valor_parcela: parcela,
@@ -1591,9 +2233,12 @@ function montarPayloadFluxo(payloadBase = {}) {
   const form = document.getElementById("form-cadastro-imovel");
   const dadosForm = form ? Object.fromEntries(new FormData(form).entries()) : {};
   const comissoes = coletarTaxasComissoes();
+  const subsidios = coletarSubsidiosPayload();
+  const comp = coletarCamposComplementaresFluxo();
   const endEl = document.getElementById("input-empreendimento-endereco");
   const valorImovel = parseValorFluxo(payloadBase.valor_imovel ?? dadosForm.valor_imovel);
   const parcelaFinanciamento = obterParcelaFinanciamentoCadastro({}, payloadBase);
+  const rendaMensal = obterRendaReferenciaFluxo({}, { ...dadosForm, ...payloadBase });
 
   const financiamentoValor =
     estadoFluxo.financiamentoEscolhidoManual !== null
@@ -1604,10 +2249,27 @@ function montarPayloadFluxo(payloadBase = {}) {
 
   const params = obterParametrosReferenciaBanco({}, payloadBase);
   const fluxoEtapas = payloadBase.fluxo_etapas ?? coletarFluxoEtapasPayload();
+  const limitesFin = resolverLimitesFinanciamentoFluxo(estadoFluxo.ultimoResultado || {}, {
+    ...dadosForm,
+    ...payloadBase,
+    valor_imovel: valorImovel,
+  });
+
+  const somaFluxo = calcularSomaFluxoTabelaAtual(document.getElementById("fluxo-linhas-corpo"));
+  const propostaTotal =
+    somaFluxo > 0 || financiamentoValor > 0
+      ? somaFluxo + financiamentoValor + comp.fgts + subsidios.subsidio_total
+      : valorImovel;
+
+  const vpAtual = estadoFluxo.ultimoResultado?.comparativo_vp || {};
+  const vpTabela = parseValorFluxo(payloadBase.vp_tabela ?? vpAtual.vp_tabela ?? valorImovel);
+  const vpProposta = parseValorFluxo(payloadBase.vp_proposta ?? vpAtual.vp_proposta ?? propostaTotal);
 
   return {
     ...dadosForm,
     ...payloadBase,
+    ...subsidios,
+    ...comp,
     cliente_cpf: String(payloadBase.cliente_cpf ?? dadosForm.cliente_cpf ?? "").trim(),
     cliente_nascimento: dataBrParaIso(
       payloadBase.cliente_nascimento ?? dadosForm.cliente_nascimento
@@ -1630,21 +2292,31 @@ function montarPayloadFluxo(payloadBase = {}) {
     ).trim(),
     empreendimento_lat: endEl?.dataset.lat || "",
     empreendimento_lng: endEl?.dataset.lng || "",
-    renda_mensal: parseValorFluxo(payloadBase.renda_mensal ?? dadosForm.cliente_renda),
+    renda_mensal: rendaMensal,
     valor_imovel: valorImovel,
-    valor_negociado: parseValorFluxo(
-      payloadBase.valor_negociado ??
-        estadoFluxo.ultimoResultado?.valor_negociado ??
-        estadoFluxo.ultimoResultado?.repasse?.valor_base_repasse ??
-        valorImovel
-    ),
+    valor_negociado: propostaTotal,
     financiamento_valor: financiamentoValor,
+    financiamento_min: limitesFin.min,
+    financiamento_max: limitesFin.max,
     financiamento_parcela: parcelaFinanciamento,
+    vp_tabela: vpTabela,
+    vp_proposta: vpProposta,
     sistema_amortizacao: params.sistema,
     taxa_juros: params.taxaJurosAnual,
     prazo_meses: params.prazoMeses,
     prazo_obra_meses: Math.max(
       Number(payloadBase.prazo_obra_meses ?? dadosForm.prazo_obra_meses) || 0,
+      0
+    ),
+    indice_correcao: String(
+      payloadBase.indice_correcao ?? dadosForm.indice_correcao ?? "NENHUM"
+    )
+      .trim()
+      .toUpperCase(),
+    taxa_correcao_anual_pct: Math.max(
+      parseValorFluxo(
+        payloadBase.taxa_correcao_anual_pct ?? dadosForm.taxa_correcao_anual_pct
+      ),
       0
     ),
     fluxo_etapas: fluxoEtapas,
@@ -1654,7 +2326,6 @@ function montarPayloadFluxo(payloadBase = {}) {
   };
 }
 
-/* Envia o payload deduplicado para /api/calcular-fluxo e notifica o restante da SPA. */
 async function calcularFluxoUnico(payloadBase = {}) {
   const payload = montarPayloadFluxo(payloadBase);
   const assinatura = JSON.stringify(payload);
@@ -1662,7 +2333,7 @@ async function calcularFluxoUnico(payloadBase = {}) {
 
   if (
     assinatura === estadoFluxo.ultimaAssinaturaEnvio &&
-    agora - estadoFluxo.timestampUltimoEnvio < 400
+    agora - estadoFluxo.timestampUltimoEnvio < 300
   ) {
     return estadoFluxo.ultimoResultado;
   }
@@ -1693,17 +2364,18 @@ async function calcularFluxoUnico(payloadBase = {}) {
 
     renderizarFaixaAlcadaFinanciamento(dados, payload);
     renderizarTabelaFluxo(dados);
-    renderizarRepasseEComparativo(dados);
+    recalcularRepasseLocalComTabela();
     atualizarLinhaFinanciamentoAutomatica();
 
     document.dispatchEvent(
-      new CustomEvent("imovel:calculoConcluido", { detail: dados })
+      new CustomEvent("imovel:calculoConcluido", { detail: estadoFluxo.ultimoResultado })
     );
-    return dados;
+    return estadoFluxo.ultimoResultado;
   } catch (err) {
     if (err && err.name === "AbortError") return null;
     renderizarFaixaAlcadaFinanciamento(estadoFluxo.ultimoResultado || {}, payload);
     renderizarTabelaFluxo(estadoFluxo.ultimoResultado || {});
+    recalcularRepasseLocalComTabela();
     atualizarLinhaFinanciamentoAutomatica();
     return null;
   } finally {
@@ -1713,18 +2385,57 @@ async function calcularFluxoUnico(payloadBase = {}) {
   }
 }
 
+function agendarCalculoFluxoReativo(payloadBase = {}) {
+  if (estadoFluxo.debounceCalculoTimer) {
+    clearTimeout(estadoFluxo.debounceCalculoTimer);
+  }
+  estadoFluxo.debounceCalculoTimer = setTimeout(() => {
+    calcularFluxoUnico(payloadBase);
+  }, 250);
+}
+
 window.ImovelFluxo = Object.freeze({
   fecharFluxo: fecharFluxoELimparPretendido,
   sincronizarAlerta: sincronizarEspacoAlertaRepasse,
   sincronizarSimulacao: sincronizarSimulacaoFinanciamento,
+  calcularFluxo: calcularFluxoUnico,
 });
 
-/* Inicializa máscaras, tabela base e listeners reativos do formulário e da SPA. */
+// ============================================================================
+// SEÇÃO 8: BOOTSTRAP E REGISTRO DE LISTENERS
+// ============================================================================
+
 document.addEventListener("DOMContentLoaded", () => {
+  const BANDEIRAS_DDI_SVG = {
+    "+55": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#009b3a"/><polygon points="10,2 18,7 10,12 2,7" fill="#fedf00"/><circle cx="10" cy="7" r="3" fill="#002776"/></svg>',
+    "+1": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#b22234"/><rect y="2" width="20" height="2" fill="#fff"/><rect y="6" width="20" height="2" fill="#fff"/><rect y="10" width="20" height="2" fill="#fff"/><rect width="9" height="8" fill="#3c3b6e"/></svg>',
+    "+351": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="8" height="14" rx="2" fill="#006600"/><rect x="8" width="12" height="14" rx="2" fill="#ff0000"/><circle cx="8" cy="7" r="2.5" fill="#ffcc00"/></svg>',
+    "+54": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#74acdf"/><rect y="4.5" width="20" height="5" fill="#fff"/><circle cx="10" cy="7" r="1.5" fill="#f6b40e"/></svg>',
+    "+34": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#aa151b"/><rect y="3.5" width="20" height="7" fill="#f1bf00"/></svg>',
+    "+39": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="6.6" height="14" rx="2" fill="#009246"/><rect x="6.6" width="6.8" height="14" fill="#fff"/><rect x="13.4" width="6.6" height="14" rx="2" fill="#ce2b37"/></svg>',
+    "+44": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.5"/><path d="M10,0 V14 M0,7 H20" stroke="#fff" stroke-width="4"/><path d="M10,0 V14 M0,7 H20" stroke="#c8102e" stroke-width="2.4"/></svg>',
+    "+49": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="4.6" rx="2" fill="#000"/><rect y="4.6" width="20" height="4.8" fill="#dd0000"/><rect y="9.4" width="20" height="4.6" rx="2" fill="#ffce00"/></svg>',
+    "+33": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="6.6" height="14" rx="2" fill="#002395"/><rect x="6.6" width="6.8" height="14" fill="#fff"/><rect x="13.4" width="6.6" height="14" rx="2" fill="#ed2939"/></svg>',
+    "+81": '<svg width="20" height="14" viewBox="0 0 20 14"><rect width="20" height="14" rx="2" fill="#fff"/><circle cx="10" cy="7" r="3.5" fill="#bc002d"/></svg>',
+  };
+
+  const selectDdi = document.getElementById("input-cliente-ddi");
+  const flagBadge = document.getElementById("ddi-flag-badge");
+  if (selectDdi && flagBadge) {
+    const atualizarBandeiraDdi = () => {
+      flagBadge.innerHTML =
+        BANDEIRAS_DDI_SVG[selectDdi.value] ||
+        '<span style="font-size:12px;">🌐</span>';
+    };
+    atualizarBandeiraDdi();
+    selectDdi.addEventListener("change", atualizarBandeiraDdi);
+  }
+
   document.querySelectorAll(".input-data-copiavel").forEach((input) => {
     aplicarMascaraDataCopiavel(input);
   });
 
+  garantirSlotPremioCorretor();
   renderizarFaixaAlcadaFinanciamento({}, {});
   renderizarTabelaFluxo({});
   atualizarLinhaFinanciamentoAutomatica();
@@ -1734,18 +2445,46 @@ document.addEventListener("DOMContentLoaded", () => {
     atualizarLinhaFinanciamentoAutomatica();
     renderizarTabelaFluxo(estadoFluxo.ultimoResultado || {});
     recalcularRepasseLocalComTabela();
+    agendarCalculoFluxoReativo();
   };
+
+  const dispararCalculoImediato = () => {
+    if (estadoFluxo.debounceCalculoTimer) {
+      clearTimeout(estadoFluxo.debounceCalculoTimer);
+      estadoFluxo.debounceCalculoTimer = null;
+    }
+    sincronizarSimulacaoFinanciamento();
+    calcularFluxoUnico();
+  };
+
+  const inputFinanciamento = document.getElementById("input-financiamento");
+  if (inputFinanciamento) {
+    const syncFin = () => {
+      const texto = inputFinanciamento.value.trim();
+      estadoFluxo.financiamentoEscolhidoManual =
+        texto === "" ? null : Math.max(parseValorFluxo(texto), 0);
+      estadoFluxo.financiamentoEditadoPeloUsuario = texto !== "";
+      atualizarTabelaComBase();
+    };
+    inputFinanciamento.addEventListener("input", syncFin);
+    inputFinanciamento.addEventListener("change", syncFin);
+  }
 
   const inputValorImovel = document.getElementById("input-valor-imovel");
   if (inputValorImovel) {
     inputValorImovel.addEventListener("input", atualizarTabelaComBase);
-    inputValorImovel.addEventListener("change", atualizarTabelaComBase);
+    inputValorImovel.addEventListener("change", dispararCalculoImediato);
   }
 
   const inputDataBase = document.getElementById("input-data-base");
   if (inputDataBase) {
-    inputDataBase.addEventListener("input", atualizarLinhaFinanciamentoAutomatica);
-    inputDataBase.addEventListener("change", atualizarLinhaFinanciamentoAutomatica);
+    const syncDataBase = () => {
+      const tbody = document.getElementById("fluxo-linhas-corpo");
+      if (tbody) atualizarDatasCascataNaTabela(tbody);
+      recalcularRepasseLocalComTabela();
+    };
+    inputDataBase.addEventListener("input", syncDataBase);
+    inputDataBase.addEventListener("change", dispararCalculoImediato);
   }
 
   const inputPrazoObra =
@@ -1753,26 +2492,42 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelector('[name="prazo_obra_meses"]');
   if (inputPrazoObra) {
     inputPrazoObra.addEventListener("input", atualizarTabelaComBase);
-    inputPrazoObra.addEventListener("change", atualizarTabelaComBase);
+    inputPrazoObra.addEventListener("change", dispararCalculoImediato);
   }
 
-  ["input-sistema", "input-taxa-juros", "input-prazo", "input-renda"].forEach((id) => {
+  [
+    "input-sistema",
+    "input-indice",
+    "input-taxa-correcao",
+    "input-taxa-juros",
+    "input-prazo",
+    "input-cliente-renda",
+    "input-renda",
+    "input-fgts",
+    "input-pro-soluto-pre",
+    "input-pro-soluto-pos",
+    "input-parcela-bonus",
+    "input-aluguel-estimado",
+    "input-tx-adm",
+    "input-iptu",
+    "input-condominio",
+    "input-manutencao",
+    "sub-valor-mcmv",
+    "sub-valor-cp",
+  ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener("input", atualizarTabelaComBase);
-      el.addEventListener("change", atualizarTabelaComBase);
+      el.addEventListener("change", dispararCalculoImediato);
     }
   });
 
-  const btnSimular =
-    document.getElementById("btn-simular-financiamento") ||
-    document.querySelector('[data-acao="simular-financiamento"]');
-  if (btnSimular) {
-    btnSimular.addEventListener("click", () => {
-      sincronizarSimulacaoFinanciamento();
-      calcularFluxoUnico();
-    });
-  }
+  ["sub-toggle-mcmv", "sub-toggle-cp", "sub-faixa-cp"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("change", dispararCalculoImediato);
+    }
+  });
 
   PAPEIS_COMISSAO_FLUXO.forEach((papel) => {
     const inputPct = document.getElementById(`com-pct-${papel}`);
@@ -1793,25 +2548,20 @@ document.addEventListener("DOMContentLoaded", () => {
     form.dataset.fluxoSubmitBound = "1";
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      sincronizarSimulacaoFinanciamento();
-      calcularFluxoUnico();
+      dispararCalculoImediato();
     });
 
     form.addEventListener("reset", () => {
-      setTimeout(() => fecharFluxoELimparPretendido(), 0);
+      setTimeout(() => {
+        fecharFluxoELimparPretendido();
+        if (selectDdi && flagBadge) {
+          flagBadge.innerHTML = BANDEIRAS_DDI_SVG[selectDdi.value] || '<span style="font-size:12px;">🌐</span>';
+        }
+      }, 0);
     });
   }
 
   document.addEventListener("imovel:fluxoFechado", fecharFluxoELimparPretendido);
-  document.addEventListener("imovel:simularFinanciamento", (ev) => {
-    sincronizarSimulacaoFinanciamento(ev.detail || {});
-    calcularFluxoUnico(ev.detail || {});
-  });
-  document.addEventListener("imovel:cadastroAtualizado", (ev) => {
-    const cadastro = ev.detail?.cadastro || {};
-    sincronizarSimulacaoFinanciamento(cadastro);
-    calcularFluxoUnico(cadastro);
-  });
   document.addEventListener("imovel:idiomaAlterado", () => {
     if (estadoFluxo.ultimoResultado) {
       renderizarFaixaAlcadaFinanciamento(
@@ -1828,5 +2578,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+
+
+
+
+
+
 
 

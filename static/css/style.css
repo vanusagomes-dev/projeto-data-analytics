@@ -6,8 +6,15 @@
  *        proposal cashflow tables, transfer splits, PV delta & commission shares.
  */
 
-/* --- Design Tokens & Reset --- */
+/* ============================================================================
+ * SEÇÃO 1: DESIGN TOKENS, VARIÁVEIS GLOBAIS E RESET
+ * ============================================================================
+ * Define a identidade visual do sistema, incluindo cores, superfícies,
+ * bordas, estados, arredondamentos e sombras compartilhadas pelos componentes.
+ * Também estabelece o box model global utilizado em toda a interface.
+ */
 
+/* --- Design Tokens & Reset --- */
 :root {
   --bg-body: #020814;
   --bg-surface: #071831;
@@ -35,12 +42,15 @@
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 0 22px rgba(34, 211, 238, 0.06);
 }
 
+/* --- Global Reset --- */
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+/* --- Base Document and Typography --- */
 html,
 body {
   margin: 0;
@@ -58,14 +68,20 @@ body {
 
 /* ============================================================================
  * SEÇÃO 2: SHELL SPA, SIDEBAR, TOPBAR, PAINÉIS E SEÇÕES
- * ============================================================================ */
+ * ============================================================================
+ * Estrutura principal da aplicação de página única.
+ * Define a navegação lateral, identificação visual do sistema, barra superior,
+ * áreas de conteúdo, painéis e seletor de idiomas.
+ */
 
+/* --- Layout principal da aplicação --- */
 .app-layout {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
 }
 
+/* --- Barra lateral de navegação --- */
 .sidebar {
   position: sticky;
   top: 0;
@@ -82,6 +98,7 @@ body {
   overflow-y: auto;
 }
 
+/* --- Identidade visual e marca do sistema --- */
 .brand-box {
   display: flex;
   flex-direction: column;
@@ -113,6 +130,7 @@ body {
   color: #d8f3ff;
 }
 
+/* --- Menu de navegação e estados dos itens --- */
 .nav-menu {
   display: flex;
   flex-direction: column;
@@ -146,6 +164,7 @@ body {
   box-shadow: 0 0 18px rgba(34, 211, 238, 0.22);
 }
 
+/* --- Área principal de conteúdo --- */
 .main-content {
   padding: 14px 20px 84px;
   display: flex;
@@ -153,6 +172,8 @@ body {
   gap: 12px;
   min-width: 0;
 }
+
+/* --- Barra superior, títulos e ações --- */
 
 .topbar {
   display: flex;
@@ -182,6 +203,7 @@ body {
   flex-wrap: wrap;
 }
 
+/* --- Alternância de modos de visualização --- */
 .mode-switch {
   display: inline-flex;
   padding: 4px;
@@ -209,6 +231,7 @@ body {
   box-shadow: 0 0 14px rgba(34, 211, 238, 0.42);
 }
 
+/* --- Botões de ícone --- */
 .icon-btn {
   width: 38px;
   height: 38px;
@@ -221,6 +244,7 @@ body {
   cursor: pointer;
 }
 
+/* --- Seções internas da SPA --- */
 .spa-section {
   display: none;
   width: 100%;
@@ -232,6 +256,7 @@ body {
   display: block;
 }
 
+/* --- Painéis com superfície de vidro e iluminação --- */
 .glass-panel {
   background: linear-gradient(145deg, rgba(7, 24, 49, 0.88), rgba(3, 12, 26, 0.94));
   border: 1px solid var(--border-color);
@@ -249,6 +274,7 @@ body {
   color: var(--text-primary);
 }
 
+/* --- Seletor de idiomas e indicadores de bandeira --- */
 .lang-switcher,
 .lang-selector {
   display: flex;
@@ -302,9 +328,14 @@ body {
 }
 
 /* ============================================================================
- * SEÇÃO 3: FORMULÁRIOS E ENTRADAS DE DADOS (LINHAS HORIZONTAIS COMPACTAS)
- * ============================================================================ */
+ * SEÇÃO 3: FORMULÁRIOS E ENTRADAS DE DADOS
+ * ============================================================================
+ * Organiza os campos de cadastro em linhas e grades responsivas.
+ * Define os agrupamentos de cliente, empreendimento, imóvel e campos
+ * complementares, além dos estados visuais dos formulários e botões.
+ */
 
+/* --- Grades principais dos formulários --- */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -317,6 +348,7 @@ body {
   gap: 12px;
 }
 
+/* --- Linhas de cadastro de cliente e empreendimento --- */
 .cadastro-row-cliente {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -331,6 +363,7 @@ body {
   align-items: end;
 }
 
+/* --- Linha de identificação e características do imóvel --- */
 .cadastro-row-imovel {
   display: flex;
   flex-wrap: wrap;
@@ -342,11 +375,14 @@ body {
   flex: 0 0 165px;
 }
 
+/* --- Posicionamento dos títulos e ações dos formulários --- */
+
 .form-grid > h2,
 .form-actions {
   grid-column: 1 / -1;
 }
 
+/* --- Rótulos e agrupamentos dos campos --- */
 .form-group,
 .form-grid > label,
 .cadastro-row-cliente > label,
@@ -361,6 +397,7 @@ body {
   min-width: 0;
 }
 
+/* --- Campo de telefone com seleção de código de país --- */
 .telefone-inline {
   display: flex;
   align-items: stretch;
@@ -380,6 +417,7 @@ body {
   min-width: 112px;
 }
 
+/* --- Ações e botões dos formulários --- */
 .form-actions {
   display: flex;
   gap: 10px;
@@ -397,6 +435,7 @@ body {
   flex-shrink: 0;
 }
 
+/* --- Campos de entrada, seleção e texto --- */
 input[type="text"],
 input[type="email"],
 input[type="tel"],
@@ -416,18 +455,21 @@ textarea {
   transition: border-color 0.2s;
 }
 
+/* --- Campos somente para leitura --- */
 input[readonly] {
   color: #bae6fd;
   background-color: rgba(6, 22, 46, 0.78);
   border-style: dashed;
 }
 
+/* --- Estados de foco dos campos --- */
 input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--accent);
 }
 
+/* --- Botões primários --- */
 button.btn-primary {
   background: linear-gradient(90deg, #0284c7, #22d3ee);
   color: #031020;
@@ -444,6 +486,7 @@ button.btn-primary:hover {
   filter: brightness(1.08);
 }
 
+/* --- Botões secundários --- */
 button.btn-secondary {
   background: var(--bg-input);
   color: var(--text-primary);
@@ -456,10 +499,54 @@ button.btn-secondary {
   white-space: nowrap;
 }
 
-/* ============================================================================
- * SEÇÃO 4: 10 TORRES NEON, GRÁFICOS INFERIORES, SUBSÍDIOS E TABELAS
- * ============================================================================ */
+/* --- Campos complementares de cobertura e operação --- */
+/* Reorganização horizontal proporcional apenas do bloco complementar (FGTS, pró-soluto, bônus e operacionais) */
+#bloco-campos-complementares {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(155px, 1fr)) repeat(5, minmax(130px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
 
+#bloco-campos-complementares > div,
+#bloco-campos-complementares label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  min-width: 0;
+}
+
+#bloco-campos-complementares input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* --- Responsividade dos campos complementares --- */
+@media (max-width: 1280px) {
+  #bloco-campos-complementares {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  #bloco-campos-complementares {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================================
+ * SEÇÃO 4: TORRES NEON, GRÁFICOS, SUBSÍDIOS E TABELAS
+ * ============================================================================
+ * Define as estruturas gráficas do dashboard, os indicadores representados
+ * pelas torres, os gráficos inferiores e as tabelas de fluxo, repasse,
+ * comissões e subsídios.
+ */
+
+/* --- Área de apresentação das torres --- */
 .towers-stage {
   position: relative;
   border-radius: 18px;
@@ -470,6 +557,7 @@ button.btn-secondary {
   overflow: hidden;
 }
 
+/* --- Organização das torres em linhas --- */
 .towers-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -481,6 +569,7 @@ button.btn-secondary {
   margin-bottom: 22px;
 }
 
+/* --- Estrutura visual individual de cada torre --- */
 .tower-visual {
   position: relative;
   display: flex;
@@ -512,6 +601,7 @@ button.btn-secondary {
   opacity: 0.85;
 }
 
+/* --- Rótulos e valores apresentados nas torres --- */
 .tower-visual .tower-title,
 .tower-visual .tower-value {
   position: relative;
@@ -537,17 +627,78 @@ button.btn-secondary {
   border-radius: 0 0 8px 8px;
 }
 
-.tower-visual[data-tower="price"] { --tower-h: 116px; --tower-c1: #38bdf8; --tower-c2: #1d4ed8; --tower-glow: rgba(56, 189, 248, 0.5); }
-.tower-visual[data-tower="entrada"] { --tower-h: 104px; --tower-c1: #2dd4bf; --tower-c2: #0f766e; --tower-glow: rgba(45, 212, 191, 0.45); }
-.tower-visual[data-tower="financiamento"] { --tower-h: 126px; --tower-c1: #60a5fa; --tower-c2: #1e40af; --tower-glow: rgba(96, 165, 250, 0.55); }
-.tower-visual[data-tower="taxa_juros"] { --tower-h: 108px; --tower-c1: #fb923c; --tower-c2: #9a3412; --tower-glow: rgba(251, 146, 60, 0.45); }
-.tower-visual[data-tower="fgts"] { --tower-h: 98px; --tower-c1: #34d399; --tower-c2: #065f46; --tower-glow: rgba(52, 211, 153, 0.45); }
-.tower-visual[data-tower="tx_adm"] { --tower-h: 82px; --tower-c1: #f59e0b; --tower-c2: #78350f; --tower-glow: rgba(245, 158, 11, 0.42); }
-.tower-visual[data-tower="iptu"] { --tower-h: 88px; --tower-c1: #38bdf8; --tower-c2: #1e3a8a; --tower-glow: rgba(56, 189, 248, 0.42); }
-.tower-visual[data-tower="condominio"] { --tower-h: 94px; --tower-c1: #10b981; --tower-c2: #064e3b; --tower-glow: rgba(16, 185, 129, 0.42); }
-.tower-visual[data-tower="manutencao"] { --tower-h: 78px; --tower-c1: #f472b6; --tower-c2: #831843; --tower-glow: rgba(244, 114, 182, 0.42); }
-.tower-visual[data-tower="aluguel_estimado"] { --tower-h: 102px; --tower-c1: #22d3ee; --tower-c2: #0369a1; --tower-glow: rgba(34, 211, 238, 0.46); }
+/* --- Identidade cromática e dimensões das torres por indicador --- */
+.tower-visual[data-tower="price"] {
+  --tower-h: 116px;
+  --tower-c1: #38bdf8;
+  --tower-c2: #1d4ed8;
+  --tower-glow: rgba(56, 189, 248, 0.5);
+}
 
+.tower-visual[data-tower="entrada"] {
+  --tower-h: 104px;
+  --tower-c1: #2dd4bf;
+  --tower-c2: #0f766e;
+  --tower-glow: rgba(45, 212, 191, 0.45);
+}
+
+.tower-visual[data-tower="financiamento"] {
+  --tower-h: 126px;
+  --tower-c1: #60a5fa;
+  --tower-c2: #1e40af;
+  --tower-glow: rgba(96, 165, 250, 0.55);
+}
+
+.tower-visual[data-tower="taxa_juros"] {
+  --tower-h: 108px;
+  --tower-c1: #fb923c;
+  --tower-c2: #9a3412;
+  --tower-glow: rgba(251, 146, 60, 0.45);
+}
+
+.tower-visual[data-tower="fgts"] {
+  --tower-h: 98px;
+  --tower-c1: #34d399;
+  --tower-c2: #065f46;
+  --tower-glow: rgba(52, 211, 153, 0.45);
+}
+
+.tower-visual[data-tower="tx_adm"] {
+  --tower-h: 82px;
+  --tower-c1: #f59e0b;
+  --tower-c2: #78350f;
+  --tower-glow: rgba(245, 158, 11, 0.42);
+}
+
+.tower-visual[data-tower="iptu"] {
+  --tower-h: 88px;
+  --tower-c1: #38bdf8;
+  --tower-c2: #1e3a8a;
+  --tower-glow: rgba(56, 189, 248, 0.42);
+}
+
+.tower-visual[data-tower="condominio"] {
+  --tower-h: 94px;
+  --tower-c1: #10b981;
+  --tower-c2: #064e3b;
+  --tower-glow: rgba(16, 185, 129, 0.42);
+}
+
+.tower-visual[data-tower="manutencao"] {
+  --tower-h: 78px;
+  --tower-c1: #f472b6;
+  --tower-c2: #831843;
+  --tower-glow: rgba(244, 114, 182, 0.42);
+}
+
+.tower-visual[data-tower="aluguel_estimado"] {
+  --tower-h: 102px;
+  --tower-c1: #22d3ee;
+  --tower-c2: #0369a1;
+  --tower-glow: rgba(34, 211, 238, 0.46);
+}
+
+/* --- Grade de gráficos inferiores --- */
 .bottom-charts-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -558,6 +709,7 @@ button.btn-secondary {
   margin-bottom: 0;
 }
 
+/* --- Legendas dos gráficos --- */
 .legend-list {
   list-style: none;
   padding: 0;
@@ -575,11 +727,13 @@ button.btn-secondary {
   align-items: center;
 }
 
+/* --- Contêiner de rolagem horizontal das tabelas --- */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
 }
 
+/* --- Estrutura compartilhada das tabelas financeiras --- */
 .fluxo-table,
 .comissoes-table,
 .repasse-table,
@@ -589,6 +743,7 @@ button.btn-secondary {
   font-size: 0.88rem;
 }
 
+/* --- Cabeçalhos das tabelas --- */
 .fluxo-table thead th,
 .comissoes-table thead th,
 .subsidios-table thead th {
@@ -600,6 +755,7 @@ button.btn-secondary {
   white-space: nowrap;
 }
 
+/* --- Células e conteúdos das tabelas --- */
 .fluxo-table tbody td,
 .comissoes-table tbody td,
 .repasse-table tbody td,
@@ -610,12 +766,14 @@ button.btn-secondary {
   white-space: nowrap;
 }
 
+/* --- Interação visual das linhas --- */
 .fluxo-table tbody tr:hover,
 .comissoes-table tbody tr:hover,
 .subsidios-table tbody tr:hover {
   background-color: var(--bg-surface-hover);
 }
 
+/* --- Destaque de violações no fluxo financeiro --- */
 .fluxo-table tbody tr.is-violacao {
   background-color: var(--status-alerta-bg);
 }
@@ -625,6 +783,7 @@ button.btn-secondary {
   font-weight: 600;
 }
 
+/* --- Colunas de alçada de crédito e limites da tabela de fluxo --- */
 /* Colunas de alçada de crédito e limites da tabela de fluxo */
 .fluxo-table th.col-fin-fluxo,
 .fluxo-table td.col-fin-fluxo {
@@ -635,6 +794,7 @@ button.btn-secondary {
   background: transparent;
 }
 
+/* --- Campos de data nas tabelas --- */
 /* Campos de data nas tabelas */
 .fluxo-table input[type="date"],
 .fluxo-table input.input-data-fluxo,
@@ -654,6 +814,7 @@ button.btn-secondary {
   transition: background-color 0.16s, color 0.16s, border-color 0.16s;
 }
 
+/* --- Interação dos campos de data --- */
 .fluxo-table input[type="date"]:hover,
 .fluxo-table input.input-data-fluxo:hover,
 .repasse-table input[type="date"]:hover,
@@ -665,6 +826,7 @@ button.btn-secondary {
   background: rgba(12, 37, 72, 0.72);
 }
 
+/* --- Apresentação de campos de data preenchidos --- */
 .fluxo-table input[type="date"].has-value,
 .fluxo-table input.input-data-fluxo.has-value,
 .repasse-table input[type="date"].has-value,
@@ -678,6 +840,7 @@ button.btn-secondary {
   font-weight: 600;
 }
 
+/* --- Estado de foco dos campos de data --- */
 .fluxo-table input[type="date"]:focus,
 .fluxo-table input.input-data-fluxo:focus,
 .repasse-table input[type="date"]:focus,
@@ -691,6 +854,7 @@ button.btn-secondary {
   color: #0b1220;
 }
 
+/* --- Input numérico desacoplado de classes col-* --- */
 /* Input numérico desacoplado de classes col-* */
 .fluxo-table .input-numero-fluxo {
   width: 100%;
@@ -706,6 +870,7 @@ button.btn-secondary {
   color: var(--text-primary);
 }
 
+/* --- Estados de preenchimento e foco do input numérico --- */
 .fluxo-table .input-numero-fluxo.has-value,
 .fluxo-table .input-numero-fluxo:focus {
   border-style: solid;
@@ -713,6 +878,7 @@ button.btn-secondary {
   background: rgba(3, 13, 29, 0.92);
 }
 
+/* --- Destaque azul uniforme na linha do financiamento sem vazar borda --- */
 /* Destaque azul uniforme na linha do financiamento sem vazar borda */
 .fluxo-table td.col-fin-fluxo.is-active-fin {
   color: var(--text-primary);
@@ -727,6 +893,7 @@ button.btn-secondary {
   background: transparent;
 }
 
+/* --- Células vazias --- */
 /* Células vazias */
 .fluxo-table td.is-empty-cell,
 .repasse-table td.is-empty-cell,
@@ -738,6 +905,7 @@ button.btn-secondary {
   background: rgba(7, 24, 49, 0.35);
 }
 
+/* --- Cores de identificação para parcelas, totais, comissões e campos automáticos de repasse --- */
 /* Cores de identificação para parcelas, totais, comissões e campos automáticos de repasse */
 .fluxo-table td.col-amount,
 .fluxo-table .input-valor-tabela {
@@ -746,6 +914,7 @@ button.btn-secondary {
   background: rgba(7, 24, 49, 0.55);
 }
 
+/* --- Linhas de totalização financeira --- */
 .fluxo-table tfoot td,
 .fluxo-table tr.row-total td,
 .comissoes-table tfoot td,
@@ -756,11 +925,13 @@ button.btn-secondary {
   font-weight: 700;
 }
 
+/* --- Identidade visual da tabela de comissões --- */
 .comissoes-table tbody td,
 .comissoes-table input {
   border-color: rgba(52, 211, 153, 0.28);
 }
 
+/* --- Campos de valores de comissão por participante --- */
 .comissoes-table tbody tr td[id^="com-val-"] {
   min-width: 220px;
   white-space: nowrap;
@@ -783,6 +954,30 @@ button.btn-secondary {
   white-space: nowrap;
 }
 
+/* --- Campos de valores de premiação --- */
+.comissoes-table tbody tr td.col-premio-valor {
+  min-width: 170px;
+  white-space: nowrap;
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.comissoes-table tbody tr td.col-premio-valor .valor-premiacao-campo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 150px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(7, 24, 49, 0.55);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Campos automáticos da tabela de repasse e comissões --- */
 .repasse-table tbody td[id^="repasse-"],
 .repasse-table tbody td.is-auto,
 .repasse-table tbody td[readonly],
@@ -793,6 +988,7 @@ button.btn-secondary {
   border-radius: 6px;
 }
 
+/* --- Coluna de identificação de violações --- */
 .fluxo-table th.col-violacao,
 .fluxo-table td.col-violacao {
   width: 78px;
@@ -821,6 +1017,7 @@ button.btn-secondary {
   filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.5));
 }
 
+/* --- Dimensões das colunas de percentuais --- */
 .col-rate,
 th.col-rate,
 td.col-rate {
@@ -833,6 +1030,7 @@ td.col-rate {
   text-align: right;
 }
 
+/* --- Dimensões e alinhamento das colunas de valores monetários --- */
 .col-amount,
 th.col-amount,
 td.col-amount {
@@ -847,6 +1045,7 @@ td.col-amount {
   text-align: right;
 }
 
+/* --- Switch de subsídios --- */
 /* Switch de subsídios */
 .switch-toggle {
   position: relative;
@@ -898,6 +1097,7 @@ td.col-amount {
   cursor: not-allowed;
 }
 
+/* --- Mensagens de erro inline --- */
 .texto-erro-inline {
   margin-left: 8px;
   color: var(--status-alerta);
@@ -907,8 +1107,13 @@ td.col-amount {
 
 /* ============================================================================
  * SEÇÃO 5: INDICADORES, REPASSE, COMPARATIVO VP E BADGES
- * ============================================================================ */
+ * ============================================================================
+ * Define os componentes de indicadores-chave, distribuição de repasses,
+ * composição visual do comparativo de valor presente e identificadores
+ * semânticos de situação financeira.
+ */
 
+/* --- Grade de indicadores KPI --- */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -916,6 +1121,7 @@ td.col-amount {
   margin-bottom: 14px;
 }
 
+/* --- Cartões individuais de indicadores --- */
 .kpi-card {
   position: relative;
   display: flex;
@@ -942,11 +1148,1186 @@ td.col-amount {
   border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
-.kpi-card:nth-child(1)::before { content: "🏠"; }
-.kpi-card:nth-child(2)::before { content: "📈"; border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.12); }
-.kpi-card:nth-child(3)::before { content: "%"; border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.12); font-weight: 700; }
-.kpi-card:nth-child(4)::before { content: "🪙"; border-color: rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.12); }
+/* --- Identificação visual dos indicadores por ícone --- */
+.kpi-card:nth-child(1)::before {
+  content: "🏠";
+}
 
+.kpi-card:nth-child(2)::before {
+  content: "📈";
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.kpi-card:nth-child(3)::before {
+  content: "%";
+  border-color: rgba(251, 113, 133, 0.45);
+  background: rgba(251, 113, 133, 0.12);
+  font-weight: 700;
+}
+
+.kpi-card:nth-child(4)::before {
+  content: "🪙";
+  border-color: rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+}
+/*!
+ * Imóvel Analytics — Core SPA Stylesheet
+ * File: static/css/style.css
+ * Author: vanusagomes-dev-full-stack
+ * Scope: Design tokens, glass/neon surfaces, 2-row KPI/tower matrix,
+ *        proposal cashflow tables, transfer splits, PV delta & commission shares.
+ */
+
+/* ============================================================================
+ * SEÇÃO 1: DESIGN TOKENS, VARIÁVEIS GLOBAIS E RESET
+ * ============================================================================
+ * Define a identidade visual do sistema, incluindo cores, superfícies,
+ * bordas, estados, arredondamentos e sombras compartilhadas pelos componentes.
+ * Também estabelece o box model global utilizado em toda a interface.
+ */
+
+/* --- Design Tokens & Reset --- */
+:root {
+  --bg-body: #020814;
+  --bg-surface: #071831;
+  --bg-surface-hover: #0d264a;
+  --bg-input: #030d1d;
+  --border-color: rgba(56, 189, 248, 0.28);
+  --border-neon: rgba(34, 211, 238, 0.55);
+  --text-primary: #eef6ff;
+  --text-secondary: #8fb2d4;
+  --accent: #22d3ee;
+  --accent-hover: #0284c7;
+  --neon-blue: #3b82f6;
+  --neon-emerald: #10b981;
+  --neon-amber: #f59e0b;
+  --neon-coral: #fb7185;
+  --neon-violet: #8b5cf6;
+  --status-ok: #22c55e;
+  --status-ok-bg: rgba(34, 197, 94, 0.14);
+  --status-alerta: #ef4444;
+  --status-alerta-bg: rgba(239, 68, 68, 0.18);
+  --status-neutro: #f59e0b;
+  --status-neutro-bg: rgba(245, 158, 11, 0.14);
+  --radius-md: 14px;
+  --radius-sm: 8px;
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 0 22px rgba(34, 211, 238, 0.06);
+}
+
+/* --- Global Reset --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* --- Base Document and Typography --- */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(circle at 60% 36%, rgba(16, 185, 129, 0.13), transparent 36%),
+    radial-gradient(circle at 48% 45%, rgba(34, 211, 238, 0.22), transparent 54%),
+    linear-gradient(135deg, #020712 0%, #05162b 52%, #020a18 100%);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================================
+ * SEÇÃO 2: SHELL SPA, SIDEBAR, TOPBAR, PAINÉIS E SEÇÕES
+ * ============================================================================
+ * Estrutura principal da aplicação de página única.
+ * Define a navegação lateral, identificação visual do sistema, barra superior,
+ * áreas de conteúdo, painéis e seletor de idiomas.
+ */
+
+/* --- Layout principal da aplicação --- */
+.app-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* --- Barra lateral de navegação --- */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 12px;
+  background: linear-gradient(180deg, rgba(4, 15, 33, 0.96), rgba(2, 9, 20, 0.98));
+  border-right: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 0;
+  margin-bottom: 0;
+  overflow-y: auto;
+}
+
+/* --- Identidade visual e marca do sistema --- */
+.brand-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.24);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: #d8f3ff;
+}
+
+/* --- Menu de navegação e estados dos itens --- */
+.nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.nav-item:hover {
+  color: var(--text-primary);
+  background: rgba(34, 211, 238, 0.09);
+}
+
+.nav-item.is-active,
+.nav-item.active {
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.34), rgba(37, 99, 235, 0.18));
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.22);
+}
+
+/* --- Área principal de conteúdo --- */
+.main-content {
+  padding: 14px 20px 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* --- Barra superior, títulos e ações --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.title-group h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.title-group p {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* --- Alternância de modos de visualização --- */
+.mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(5, 19, 39, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.16);
+}
+
+.mode-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-btn.is-active,
+.mode-btn.active {
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.42);
+}
+
+/* --- Botões de ícone --- */
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 28, 56, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* --- Seções internas da SPA --- */
+.spa-section {
+  display: none;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.spa-section.is-active {
+  display: block;
+}
+
+/* --- Painéis com superfície de vidro e iluminação --- */
+.glass-panel {
+  background: linear-gradient(145deg, rgba(7, 24, 49, 0.88), rgba(3, 12, 26, 0.94));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(12px);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.glass-panel h2,
+.glass-panel h3 {
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* --- Seletor de idiomas e indicadores de bandeira --- */
+.lang-switcher,
+.lang-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding: 12px 6px 4px;
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  position: relative;
+  z-index: 999;
+  visibility: visible;
+  opacity: 1;
+}
+
+.lang-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.lang-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lang-flag svg {
+  display: block;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.lang-btn:hover,
+.lang-btn.active,
+.lang-btn.is-active {
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  color: #ffffff;
+  border-color: var(--border-neon);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+}
+
+/* ============================================================================
+ * SEÇÃO 3: FORMULÁRIOS E ENTRADAS DE DADOS
+ * ============================================================================
+ * Organiza os campos de cadastro em linhas e grades responsivas.
+ * Define os agrupamentos de cliente, empreendimento, imóvel e campos
+ * complementares, além dos estados visuais dos formulários e botões.
+ */
+
+/* --- Grades principais dos formulários --- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.form-cadastro-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --- Linhas de cadastro de cliente e empreendimento --- */
+.cadastro-row-cliente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.cadastro-row-empreendimento {
+  display: grid;
+  grid-template-columns: minmax(175px, 1.15fr) minmax(310px, 2.2fr) minmax(150px, 0.95fr) minmax(155px, 1fr) minmax(155px, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+/* --- Linha de identificação e características do imóvel --- */
+.cadastro-row-imovel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.cadastro-row-imovel > label {
+  flex: 0 0 165px;
+}
+
+/* --- Posicionamento dos títulos e ações dos formulários --- */
+.form-grid > h2,
+.form-actions {
+  grid-column: 1 / -1;
+}
+
+/* --- Rótulos e agrupamentos dos campos --- */
+.form-group,
+.form-grid > label,
+.cadastro-row-cliente > label,
+.cadastro-row-empreendimento > label,
+.cadastro-row-imovel > label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  min-width: 0;
+}
+
+/* --- Campo de telefone com seleção de código de país --- */
+.telefone-inline {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.telefone-inline select {
+  width: 96px;
+  flex: 0 0 96px;
+  padding: 8px 6px;
+  font-size: 0.82rem;
+}
+
+.telefone-inline input[type="tel"] {
+  flex: 1 1 auto;
+  min-width: 112px;
+}
+
+/* --- Ações e botões dos formulários --- */
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.cadastro-row-imovel .form-actions-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  padding-left: 16px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+/* --- Campos de entrada, seleção e texto --- */
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+/* --- Campos somente para leitura --- */
+input[readonly] {
+  color: #bae6fd;
+  background-color: rgba(6, 22, 46, 0.78);
+  border-style: dashed;
+}
+
+/* --- Estados de foco dos campos --- */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+/* --- Botões primários --- */
+button.btn-primary {
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  color: #031020;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* --- Botões secundários --- */
+button.btn-secondary {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 9px 15px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* --- Campos complementares de cobertura e operação --- */
+#bloco-campos-complementares {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(155px, 1fr)) repeat(5, minmax(130px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+#bloco-campos-complementares > div,
+#bloco-campos-complementares label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  min-width: 0;
+}
+
+#bloco-campos-complementares input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* --- Responsividade dos campos complementares --- */
+@media (max-width: 1280px) {
+  #bloco-campos-complementares {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  #bloco-campos-complementares {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+ * SEÇÃO 4: TORRES 3D ARQUITETÔNICAS, GRÁFICOS, SUBSÍDIOS E TABELAS
+ * ============================================================================
+ * Define as estruturas gráficas do dashboard, os prédios 3D arquitetônicos
+ * das torres, os gráficos inferiores e as tabelas de fluxo, repasse,
+ * comissões e subsídios.
+ */
+
+/* --- Área de apresentação das torres --- */
+.towers-stage {
+  position: relative;
+  border-radius: 18px;
+  padding: 20px 16px 24px;
+  background:
+    radial-gradient(ellipse at 50% 56%, rgba(34, 211, 238, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(4, 16, 35, 0.78), rgba(2, 9, 22, 0.94));
+  overflow: hidden;
+}
+
+/* --- Organização das torres em linhas --- */
+.towers-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.towers-row-top {
+  margin-bottom: 22px;
+}
+
+/* --- Estrutura visual individual de cada torre (Prédios 3D Arquitetônicos) --- */
+.tower-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.tower-visual::before,
+.tower-visual::after {
+  display: none !important;
+}
+
+.tower-building-svg {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  filter: drop-shadow(0 8px 18px rgba(34, 211, 238, 0.28));
+  transition: transform 0.28s ease;
+}
+
+.tower-visual:hover .tower-building-svg {
+  transform: translateY(-5px) scale(1.04);
+}
+
+/* --- Rótulos e valores apresentados nas torres --- */
+.tower-visual .tower-title,
+.tower-visual .tower-value {
+  position: relative;
+  z-index: 2;
+  background: rgba(6, 16, 32, 0.92);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  padding: 4px 10px;
+  text-align: center;
+  min-width: 112px;
+}
+
+.tower-visual .tower-title {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.tower-visual .tower-value {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  margin-top: -9px;
+  border-radius: 0 0 8px 8px;
+}
+
+/* --- Identidade cromática e dimensões das torres por indicador --- */
+.tower-visual[data-tower="price"] {
+  --tower-h: 116px;
+  --tower-c1: #38bdf8;
+  --tower-c2: #1d4ed8;
+  --tower-glow: rgba(56, 189, 248, 0.5);
+}
+
+.tower-visual[data-tower="entrada"] {
+  --tower-h: 104px;
+  --tower-c1: #2dd4bf;
+  --tower-c2: #0f766e;
+  --tower-glow: rgba(45, 212, 191, 0.45);
+}
+
+.tower-visual[data-tower="financiamento"] {
+  --tower-h: 126px;
+  --tower-c1: #60a5fa;
+  --tower-c2: #1e40af;
+  --tower-glow: rgba(96, 165, 250, 0.55);
+}
+
+.tower-visual[data-tower="taxa_juros"] {
+  --tower-h: 108px;
+  --tower-c1: #fb923c;
+  --tower-c2: #9a3412;
+  --tower-glow: rgba(251, 146, 60, 0.45);
+}
+
+.tower-visual[data-tower="fgts"] {
+  --tower-h: 98px;
+  --tower-c1: #34d399;
+  --tower-c2: #065f46;
+  --tower-glow: rgba(52, 211, 153, 0.45);
+}
+
+.tower-visual[data-tower="tx_adm"] {
+  --tower-h: 82px;
+  --tower-c1: #f59e0b;
+  --tower-c2: #78350f;
+  --tower-glow: rgba(245, 158, 11, 0.42);
+}
+
+.tower-visual[data-tower="iptu"] {
+  --tower-h: 88px;
+  --tower-c1: #38bdf8;
+  --tower-c2: #1e3a8a;
+  --tower-glow: rgba(56, 189, 248, 0.42);
+}
+
+.tower-visual[data-tower="condominio"] {
+  --tower-h: 94px;
+  --tower-c1: #10b981;
+  --tower-c2: #064e3b;
+  --tower-glow: rgba(16, 185, 129, 0.42);
+}
+
+.tower-visual[data-tower="manutencao"] {
+  --tower-h: 78px;
+  --tower-c1: #f472b6;
+  --tower-c2: #831843;
+  --tower-glow: rgba(244, 114, 182, 0.42);
+}
+
+.tower-visual[data-tower="aluguel_estimado"] {
+  --tower-h: 102px;
+  --tower-c1: #22d3ee;
+  --tower-c2: #0369a1;
+  --tower-glow: rgba(34, 211, 238, 0.46);
+}
+
+/* --- Grade de gráficos inferiores --- */
+.bottom-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chart-card {
+  margin-bottom: 0;
+}
+
+/* --- Legendas dos gráficos --- */
+.legend-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.legend-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* --- Contêiner de rolagem horizontal das tabelas --- */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* --- Estrutura compartilhada das tabelas financeiras --- */
+.fluxo-table,
+.comissoes-table,
+.repasse-table,
+.subsidios-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+/* --- Cabeçalhos das tabelas --- */
+.fluxo-table thead th,
+.comissoes-table thead th,
+.subsidios-table thead th {
+  text-align: left;
+  padding: 9px 10px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+/* --- Células e conteúdos das tabelas --- */
+.fluxo-table tbody td,
+.comissoes-table tbody td,
+.repasse-table tbody td,
+.subsidios-table tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* --- Interação visual das linhas --- */
+.fluxo-table tbody tr:hover,
+.comissoes-table tbody tr:hover,
+.subsidios-table tbody tr:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+/* --- Destaque de violações no fluxo financeiro --- */
+.fluxo-table tbody tr.is-violacao {
+  background-color: var(--status-alerta-bg);
+}
+
+.fluxo-table tbody tr.is-violacao td:last-child {
+  color: var(--status-alerta);
+  font-weight: 600;
+}
+
+/* --- Colunas de alçada de crédito e limites da tabela de fluxo --- */
+.fluxo-table th.col-fin-fluxo,
+.fluxo-table td.col-fin-fluxo {
+  min-width: 224px;
+  padding: 6px 10px;
+  border-left: 1px solid rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: transparent;
+}
+
+/* --- Campos de data nas tabelas --- */
+.fluxo-table input[type="date"],
+.fluxo-table input.input-data-fluxo,
+.repasse-table input[type="date"],
+.repasse-table input.input-data-fluxo,
+.comissoes-table input[type="date"],
+.comissoes-table input.input-data-camuflada {
+  width: auto;
+  max-width: 128px;
+  background: rgba(8, 25, 48, 0.42);
+  border: 1px dashed rgba(125, 211, 252, 0.32);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: #bae6fd;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  transition: background-color 0.16s, color 0.16s, border-color 0.16s;
+}
+
+/* --- Interação dos campos de data --- */
+.fluxo-table input[type="date"]:hover,
+.fluxo-table input.input-data-fluxo:hover,
+.repasse-table input[type="date"]:hover,
+.repasse-table input.input-data-fluxo:hover,
+.comissoes-table input[type="date"]:hover,
+.comissoes-table input.input-data-camuflada:hover {
+  border-style: solid;
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(12, 37, 72, 0.72);
+}
+
+/* --- Apresentação de campos de data preenchidos --- */
+.fluxo-table input[type="date"].has-value,
+.fluxo-table input.input-data-fluxo.has-value,
+.repasse-table input[type="date"].has-value,
+.repasse-table input.input-data-fluxo.has-value,
+.comissoes-table input[type="date"].has-value,
+.comissoes-table input.input-data-camuflada.has-value {
+  background: #ffffff;
+  color: #0b1220;
+  border-style: solid;
+  border-color: rgba(226, 232, 240, 0.95);
+  font-weight: 600;
+}
+
+/* --- Estado de foco dos campos de data --- */
+.fluxo-table input[type="date"]:focus,
+.fluxo-table input.input-data-fluxo:focus,
+.repasse-table input[type="date"]:focus,
+.repasse-table input.input-data-fluxo:focus,
+.comissoes-table input[type="date"]:focus,
+.comissoes-table input.input-data-camuflada:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-style: solid;
+  background: #ffffff;
+  color: #0b1220;
+}
+
+/* --- Input numérico desacoplado de classes col-* --- */
+.fluxo-table .input-numero-fluxo {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px;
+  text-align: right;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  background: rgba(8, 25, 48, 0.45);
+  border: 1px dashed rgba(125, 211, 252, 0.32);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+
+/* --- Estados de preenchimento e foco do input numérico --- */
+.fluxo-table .input-numero-fluxo.has-value,
+.fluxo-table .input-numero-fluxo:focus {
+  border-style: solid;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(3, 13, 29, 0.92);
+}
+
+/* --- Destaque azul uniforme na linha do financiamento sem vazar borda --- */
+.fluxo-table td.col-fin-fluxo.is-active-fin {
+  color: var(--text-primary);
+  background: transparent;
+  font-weight: 400;
+}
+
+.fluxo-table td.col-fin-fluxo.is-active-fin .input-numero-fluxo {
+  font-weight: 400;
+  border-style: dashed;
+  border-color: rgba(125, 211, 252, 0.32);
+  background: transparent;
+}
+
+/* --- Células vazias --- */
+.fluxo-table td.is-empty-cell,
+.repasse-table td.is-empty-cell,
+.comissoes-table td.is-empty-cell,
+.fluxo-table td.col-fin-fluxo:empty,
+.repasse-table td:empty,
+.comissoes-table td:empty {
+  color: rgba(148, 163, 184, 0.55);
+  background: rgba(7, 24, 49, 0.35);
+}
+
+/* --- Cores de identificação para parcelas e totais --- */
+.fluxo-table td.col-amount,
+.fluxo-table .input-valor-tabela {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(7, 24, 49, 0.55);
+}
+
+/* --- Linhas de totalização financeira --- */
+.fluxo-table tfoot td,
+.fluxo-table tr.row-total td,
+.comissoes-table tfoot td,
+.comissoes-table tr.row-total td {
+  color: #67e8f9;
+  background: rgba(8, 47, 73, 0.48);
+  border-top: 1px solid rgba(34, 211, 238, 0.45);
+  font-weight: 700;
+}
+
+/* --- Identidade visual da tabela de comissões --- */
+.comissoes-table tbody td,
+.comissoes-table input {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+/* --- Campos de valores de comissão por participante --- */
+.comissoes-table tbody tr td[id^="com-val-"] {
+  min-width: 220px;
+  white-space: nowrap;
+  padding: 6px 8px;
+}
+
+.comissoes-table tbody tr td[id^="com-val-"] .valor-comissao-campo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 200px;
+  width: max-content;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(7, 24, 49, 0.55);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Campos de valores de premiação --- */
+.comissoes-table tbody tr td.col-premio-valor {
+  min-width: 170px;
+  white-space: nowrap;
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.comissoes-table tbody tr td.col-premio-valor .valor-premiacao-campo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 150px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(7, 24, 49, 0.55);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Campos automáticos da tabela de repasse e comissões --- */
+.repasse-table tbody td[id^="repasse-"],
+.repasse-table tbody td.is-auto,
+.repasse-table tbody td[readonly],
+.comissoes-table tbody td.is-auto {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.24);
+  border: 1px dashed rgba(251, 191, 36, 0.45);
+  border-radius: 6px;
+}
+
+/* --- Coluna de identificação de violações --- */
+.fluxo-table th.col-violacao,
+.fluxo-table td.col-violacao {
+  width: 78px;
+  min-width: 78px;
+  max-width: 78px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.fluxo-table td.col-violacao svg {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  opacity: 1;
+  visibility: visible;
+  vertical-align: middle;
+}
+
+.fluxo-table td.col-violacao svg.svg-violacao-ok {
+  filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.45));
+}
+
+.fluxo-table td.col-violacao svg.svg-violacao-erro {
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.5));
+}
+
+/* --- Dimensões das colunas de percentuais e valores --- */
+.col-rate,
+th.col-rate,
+td.col-rate {
+  width: 96px;
+}
+
+.input-rate {
+  width: 78px;
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.col-amount,
+th.col-amount,
+td.col-amount {
+  min-width: 170px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-valor-tabela {
+  width: 132px;
+  padding: 6px 8px;
+  text-align: right;
+}
+
+/* --- Switch de subsídios --- */
+.switch-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background-color: rgba(15, 38, 70, 0.9);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  transition: 0.2s;
+}
+
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  top: 3px;
+  background-color: var(--text-secondary);
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+.switch-toggle input:checked + .switch-slider {
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  border-color: var(--border-neon);
+}
+
+.switch-toggle input:checked + .switch-slider::before {
+  transform: translateX(20px);
+  background-color: #ffffff;
+}
+
+.switch-toggle input:disabled + .switch-slider {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Mensagens de erro inline --- */
+.texto-erro-inline {
+  margin-left: 8px;
+  color: var(--status-alerta);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ============================================================================
+ * SEÇÃO 5: INDICADORES, REPASSE, COMPARATIVO VP E BADGES
+ * ============================================================================
+ * Define os componentes de indicadores-chave, distribuição de repasses,
+ * composição visual do comparativo de valor presente e identificadores
+ * semânticos de situação financeira.
+ */
+
+/* --- Grade de indicadores KPI --- */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* --- Cartões individuais de indicadores --- */
+.kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: linear-gradient(135deg, rgba(10, 32, 62, 0.92), rgba(4, 13, 28, 0.94));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 13px 14px 13px 56px;
+}
+
+.kpi-card::before {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* --- Identificação visual dos indicadores por ícone --- */
+.kpi-card:nth-child(1)::before {
+  content: "🏠";
+}
+
+.kpi-card:nth-child(2)::before {
+  content: "📈";
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.kpi-card:nth-child(3)::before {
+  content: "%";
+  border-color: rgba(251, 113, 133, 0.45);
+  background: rgba(251, 113, 133, 0.12);
+  font-weight: 700;
+}
+
+.kpi-card:nth-child(4)::before {
+  content: "🪙";
+  border-color: rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+}
+
+/* --- Conteúdo textual dos indicadores --- */
 .kpi-card .kpi-label {
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -963,6 +2344,7 @@ td.col-amount {
   color: var(--text-secondary);
 }
 
+/* --- Cabeçalhos e estruturas de distribuição flexível --- */
 .panel-header,
 .repasse-grid,
 .comparativo-vp {
@@ -973,13 +2355,15 @@ td.col-amount {
   flex-wrap: wrap;
 }
 
+/* --- Organização do modelo de repasse --- */
 .repasse-modelo-layout {
   display: grid;
-  grid-template-columns: 158px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
-  max-width: 1160px;
-  margin: 0 auto 0 28px;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
 }
 
 .repasse-label {
@@ -987,47 +2371,52 @@ td.col-amount {
   white-space: nowrap;
 }
 
+/* --- Tabela de repasse e alerta lateral --- */
 .repasse-tabela-com-alerta {
   display: grid;
-  grid-template-columns: 500px minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 470px) minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 18px;
   width: 100%;
+  min-width: 0;
 }
 
 .repasse-tabela-com-alerta .repasse-table {
-  width: 500px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 470px;
   table-layout: fixed;
 }
 
 .repasse-table tbody td:first-child {
-  width: 350px;
+  width: 68%;
 }
 
 .repasse-table tbody td[id^="repasse-"] {
-  width: 150px;
-  min-width: 150px;
+  width: 32%;
+  min-width: 130px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   background: rgba(34, 211, 238, 0.12);
   border: 1px dashed rgba(56, 189, 248, 0.35);
 }
 
-/* Ancoragem lateral em linha única ao lado da tabela de repasse */
+/* --- Ancoragem lateral contida dentro da grade ao lado da tabela de repasse --- */
 .alerta-pretendido-lateral {
   align-self: center;
-  white-space: nowrap;
-  font-size: 0.88rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: 0.86rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.35;
   max-width: 100%;
+  min-width: 0;
+  padding-right: 8px;
 }
 
 .alerta-pretendido-lateral[hidden] {
   display: none;
 }
-
+/* --- Comparativo de valor presente --- */
 .comparativo-vp {
   margin-top: 12px;
   padding: 11px 14px;
@@ -1036,14 +2425,14 @@ td.col-amount {
   border: 1px solid rgba(56, 189, 248, 0.18);
 }
 
-/* Respiro vertical do indicador de variação no comparativo de VP */
+/* --- Respiro vertical do indicador de variação no comparativo de VP --- */
 .comparativo-vp .badge-alerta {
   margin-top: 6px;
   padding: 2px 10px;
   font-size: 0.74rem;
 }
 
-/* Estados semânticos de cor compartilhados entre repasse e comparativo */
+/* --- Estados semânticos de cor compartilhados entre repasse e comparativo --- */
 .alerta-pretendido-lateral.is-negativo,
 .comparativo-vp .is-negativo {
   color: var(--status-alerta);
@@ -1061,6 +2450,7 @@ td.col-amount {
   color: var(--text-primary);
 }
 
+/* --- Itens e valores do comparativo de VP --- */
 .vp-item {
   display: flex;
   flex-direction: column;
@@ -1074,6 +2464,7 @@ td.col-amount {
   font-size: 0.96rem;
 }
 
+/* --- Estrutura comum dos indicadores de status e alertas --- */
 .badge-status,
 .badge-alerta {
   display: inline-block;
@@ -1084,6 +2475,7 @@ td.col-amount {
   letter-spacing: 0.02em;
 }
 
+/* --- Estados positivos dos indicadores --- */
 .badge-status.is-ok,
 .badge-status.is-positivo,
 .badge-alerta.is-ok,
@@ -1093,6 +2485,7 @@ td.col-amount {
   border: 1px solid rgba(34, 197, 94, 0.35);
 }
 
+/* --- Estados de alerta e violação dos indicadores --- */
 .badge-status.is-alerta,
 .badge-status.is-negativo,
 .badge-alerta.is-alerta,
@@ -1102,6 +2495,7 @@ td.col-amount {
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
+/* --- Estados neutros dos indicadores --- */
 .badge-status.is-neutro,
 .badge-alerta.is-neutro {
   color: var(--accent);
@@ -1111,8 +2505,12 @@ td.col-amount {
 
 /* ============================================================================
  * SEÇÃO 6: RESPONSIVIDADE
- * ============================================================================ */
+ * ============================================================================
+ * Ajusta a disposição da navegação, formulários, indicadores, gráficos,
+ * torres, repasses e tabelas conforme a largura disponível na tela.
+ */
 
+/* --- Ajustes para telas e áreas de conteúdo até 1280px --- */
 @media (max-width: 1280px) {
   .cadastro-row-cliente {
     grid-template-columns: repeat(3, minmax(160px, 1fr));
@@ -1136,6 +2534,7 @@ td.col-amount {
   }
 }
 
+/* --- Ajustes para dispositivos e telas até 1100px --- */
 @media (max-width: 1100px) {
   .app-layout {
     grid-template-columns: 1fr;
@@ -1158,6 +2557,7 @@ td.col-amount {
   }
 }
 
+/* --- Ajustes para estruturas de repasse até 900px --- */
 @media (max-width: 900px) {
   .repasse-modelo-layout,
   .repasse-tabela-com-alerta {
@@ -1174,6 +2574,7 @@ td.col-amount {
   }
 }
 
+/* --- Ajustes para dispositivos móveis até 768px --- */
 @media (max-width: 768px) {
   .main-content {
     padding: 12px 12px 84px;
@@ -1217,14 +2618,22 @@ td.col-amount {
   }
 }
 
-/* Garante rolagem vertical na barra lateral e visibilidade do seletor de idioma */
+/* ============================================================================
+ * SEÇÃO 7: REFINAMENTOS COMPLEMENTARES DE LAYOUT E TABELAS
+ * ============================================================================
+ * Reúne os ajustes complementares de apresentação da interface que
+ * complementam as seções anteriores, incluindo rolagem lateral,
+ * visibilidade de campos, divisões de células e estados de desabilitação.
+ */
+
+/* --- Garante rolagem vertical na barra lateral e visibilidade do seletor de idioma --- */
 aside {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 
-/* Grade coerente: bordas discretas em todas as linhas e prêmio inativo */
+/* --- Grade coerente: bordas discretas em todas as linhas e prêmio inativo --- */
 .fluxo-table tbody td {
   border-right: 1px solid rgba(148, 163, 184, 0.14);
 }
@@ -1233,6 +2642,7 @@ aside {
   border-right: none;
 }
 
+/* --- Estados visuais de campos de premiação inativos ou desabilitados --- */
 .comissoes-table .input-premio-inativo,
 .comissoes-table input:disabled {
   opacity: 0.55;
@@ -1243,11 +2653,12 @@ aside {
   cursor: not-allowed;
 }
 
+/* --- Separação visual das colunas de valores das comissões --- */
 .comissoes-table td.col-amount {
   border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
 }
 
-/* Campos da grelha principal */
+/* --- Campos da grelha principal --- */
 .fluxo-table tbody td.col-amount,
 .fluxo-table tbody td.col-fin-fluxo,
 .fluxo-table tbody td.is-empty-cell {
@@ -1256,6 +2667,7 @@ aside {
   background: rgba(7, 24, 49, 0.38);
 }
 
+/* --- Campos numéricos da grelha principal --- */
 .fluxo-table tbody td.col-amount input,
 .fluxo-table tbody td.col-fin-fluxo input {
   width: 100%;
